@@ -200,7 +200,7 @@ namespace RomVaultCore.FindFix
         //  add the rom to an existing set or make a new set.
 
 
-        public static void MergeGotFiles(IEnumerable<RvFile> gotFilesSortedByCRC, out FileGroup[] fileGroups)
+        public static void MergeGotFiles(IEnumerable<RvFile> gotFiles, out FileGroup[] fileGroups)
         {
             ByteSortedList<FileGroup, RvFile> listFileGroupsOut = new ByteSortedList<FileGroup, RvFile>(getByteFunc, CompareCRC, newFunc, mergeFunc);
 
@@ -214,7 +214,7 @@ namespace RomVaultCore.FindFix
 
             ParallelOptions po = new ParallelOptions { MaxDegreeOfParallelism = pCount };
 
-            Parallel.ForEach(gotFilesSortedByCRC, po, (file, state) =>
+            Parallel.ForEach(gotFiles, po, (file, state) =>
             {
                 if (file.CRC == null)
                     return;

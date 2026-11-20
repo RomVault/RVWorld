@@ -65,8 +65,8 @@
             addToSortToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             helpToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             torrentZipToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            visitHelpWikiToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             colorKeyToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            visitHelpWikiToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             whatsNewToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             aboutRomVaultToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             dataGridViewImageColumn1 = new System.Windows.Forms.DataGridViewImageColumn();
@@ -459,13 +459,6 @@
             torrentZipToolStripMenuItem.Text = "Structured Archive Maker";
             torrentZipToolStripMenuItem.Click += torrentZipToolStripMenuItem_Click;
             // 
-            // visitHelpWikiToolStripMenuItem
-            // 
-            visitHelpWikiToolStripMenuItem.Name = "visitHelpWikiToolStripMenuItem";
-            visitHelpWikiToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
-            visitHelpWikiToolStripMenuItem.Text = "Visit Help Wiki";
-            visitHelpWikiToolStripMenuItem.Click += visitHelpWikiToolStripMenuItem_Click;
-            // 
             // colorKeyToolStripMenuItem
             // 
             colorKeyToolStripMenuItem.Name = "colorKeyToolStripMenuItem";
@@ -473,6 +466,13 @@
             colorKeyToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
             colorKeyToolStripMenuItem.Text = "Icon Key";
             colorKeyToolStripMenuItem.Click += colorKeyToolStripMenuItem_Click;
+            // 
+            // visitHelpWikiToolStripMenuItem
+            // 
+            visitHelpWikiToolStripMenuItem.Name = "visitHelpWikiToolStripMenuItem";
+            visitHelpWikiToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
+            visitHelpWikiToolStripMenuItem.Text = "Visit Help Wiki";
+            visitHelpWikiToolStripMenuItem.Click += visitHelpWikiToolStripMenuItem_Click;
             // 
             // whatsNewToolStripMenuItem
             // 

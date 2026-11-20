@@ -841,7 +841,7 @@ namespace ROMVault
         //Help
         private void torrentZipToolStripMenuItem_Click(object sender, EventArgs e)
         {
-#if NET10_0
+#if NET10_0 || NET11_0
             string appName = Environment.ProcessPath;
 #else
             string appName = Assembly.GetEntryAssembly().Location;

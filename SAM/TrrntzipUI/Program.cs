@@ -16,7 +16,7 @@ namespace TrrntZipUI
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-#if NET10_0
+#if NET10_0 || NET11_0
             Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
             Application.SetDefaultFont(new Font(new FontFamily("Microsoft Sans Serif"), 8.25f));
 #endif
