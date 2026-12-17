@@ -179,16 +179,19 @@ namespace RVIO
 
         public static void Move(string sourceDirName, string destDirName)
         {
+            WriteGuard.Verify();
             System.IO.Directory.Move(NameFix.AddLongPathPrefix(sourceDirName), NameFix.AddLongPathPrefix(destDirName));
         }
 
         public static void Delete(string path)
         {
+            WriteGuard.Verify();
             System.IO.Directory.Delete(NameFix.AddLongPathPrefix(path));
         }
 
         public static void CreateDirectory(string path)
         {
+            WriteGuard.Verify();
             System.IO.Directory.CreateDirectory(NameFix.AddLongPathPrefix(path));
         }
     }
@@ -205,25 +208,30 @@ namespace RVIO
         }
         public static void Copy(string sourceFileName, string destFileName, bool overwrite)
         {
+            WriteGuard.Verify();
             System.IO.File.Copy(NameFix.AddLongPathPrefix(sourceFileName), NameFix.AddLongPathPrefix(destFileName), overwrite);
         }
 
         public static void Move(string sourceFileName, string destFileName)
         {
+            WriteGuard.Verify();
             System.IO.File.Move(NameFix.AddLongPathPrefix(sourceFileName), NameFix.AddLongPathPrefix(destFileName));
         }
 
         public static void Delete(string path)
         {
+            WriteGuard.Verify();
             System.IO.File.Delete(NameFix.AddLongPathPrefix(path));
         }
 
         public static void WriteAllBytes(string path, byte[] data)
         {
+            WriteGuard.Verify();
             System.IO.File.WriteAllBytes(NameFix.AddLongPathPrefix(path), data);
         }
         public static void WriteAllText(string path, string contents)
         {
+            WriteGuard.Verify();
             System.IO.File.WriteAllText(NameFix.AddLongPathPrefix(path), contents);
         }
 
@@ -232,6 +240,7 @@ namespace RVIO
         {
             try
             {
+                WriteGuard.Verify();
                 System.IO.File.SetAttributes(NameFix.AddLongPathPrefix(path), (System.IO.FileAttributes)fileAttributes);
                 Error.ErrorMessage = "";
                 Error.ErrorCode = 0; 
@@ -397,6 +406,7 @@ namespace RVIO
         }
         public static int OpenFileReadWrite(string path, int bufferSize, out Stream stream)
         {
+            WriteGuard.Verify();
             try
             {
                 Error.ErrorMessage = "";
@@ -417,6 +427,7 @@ namespace RVIO
 
         public static int OpenFileWrite(string path, int bufferSize, out Stream stream)
         {
+            WriteGuard.Verify();
             try
             {
                 stream = new System.IO.FileStream(NameFix.AddLongPathPrefix(path), FileMode.Create, FileAccess.ReadWrite, FileShare.None, bufferSize);

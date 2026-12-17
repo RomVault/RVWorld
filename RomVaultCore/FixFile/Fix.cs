@@ -32,54 +32,96 @@ namespace RomVaultCore.FixFile
                     return;
                 }
 
-
-                Report.ReportProgress(new bgwText("Fixing Files"));
-
-                int totalFixes = 0;
-                int totalFixed = 0;
-                int reportedFixed = 0;
-                for (int i = 0; i < DB.DirRoot.ChildCount; i++)
+                Action verify = null;
+                for (int i = 1; i < DB.DirRoot.ChildCount; i++)
                 {
-                    RvFile tdir = DB.DirRoot.Child(i);
-                    totalFixes += CountFixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected);
-                }
-                Report.ReportProgress(new bgwSetRange(totalFixes));
+                    RvFile root = DB.DirRoot.Child(i);
+                    if (root.Tree.Checked == RvTreeRow.TreeSelect.UnSelected &&
+                        root != DB.GetToSortPrimary() && root != DB.GetToSortCache() && root != DB.GetToSortFileOnly())
+                        continue;
 
-                List<RvFile> fileProcessQueue = new List<RvFile>();
-
-                for (int i = 0; i < DB.DirRoot.ChildCount; i++)
-                {
-                    RvFile tdir = DB.DirRoot.Child(i);
-                    ReturnCode returnCode = FixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
-                    if (returnCode != ReturnCode.Good && returnCode != ReturnCode.Cancel)
+                    string path = root.FullName;
+                    try
                     {
-                        RepairStatus.ReportStatusReset();
-                        break;
+                        Action check = ToSortStorage.Watch(path);
+                        if (check != null)
+                            verify += () => CheckStorage(path, check, thWrk);
                     }
-
-                    if (Report.CancellationPending())
+                    catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
                     {
-                        break;
+                        thWrk.Report(new bgwShowError(path, "Fixes skipped. " + ex.Message));
+                        return;
                     }
                 }
+
+                using (new WriteGuard(verify))
+                    RunFixes(cacheSaveTimer);
 
                 Report.ReportProgress(new bgwText("Updating Cache"));
                 DB.Write();
                 Report.ReportProgress(new bgwText("Complete"));
-
-                Report.Set(null);
             }
             catch (Exception exc)
             {
-                ReportError.UnhandledExceptionHandler(exc);
+                if (!thWrk.CancellationPending || !(exc is System.IO.IOException || exc is UnauthorizedAccessException))
+                    ReportError.UnhandledExceptionHandler(exc);
 
                 Report.ReportProgress(new bgwText("Updating Cache"));
-
                 DB.Write();
                 Report.ReportProgress(new bgwText("Complete"));
-
-
+            }
+            finally
+            {
                 Report.Set(null);
+            }
+        }
+
+        private static void CheckStorage(string path, Action verify, ThreadWorker worker)
+        {
+            try
+            {
+                verify();
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                // Some fix helpers handle I/O errors locally. Stop the rest of the queue too.
+                if (!worker.CancellationPending)
+                    worker.Report(new bgwShowError(path, "Fixes stopped. " + ex.Message));
+                worker.CancellationPending = true;
+                throw;
+            }
+        }
+
+        private static void RunFixes(Stopwatch cacheSaveTimer)
+        {
+            Report.ReportProgress(new bgwText("Fixing Files"));
+
+            int totalFixes = 0;
+            int totalFixed = 0;
+            int reportedFixed = 0;
+            for (int i = 0; i < DB.DirRoot.ChildCount; i++)
+            {
+                RvFile tdir = DB.DirRoot.Child(i);
+                totalFixes += CountFixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected);
+            }
+            Report.ReportProgress(new bgwSetRange(totalFixes));
+
+            List<RvFile> fileProcessQueue = new List<RvFile>();
+
+            for (int i = 0; i < DB.DirRoot.ChildCount; i++)
+            {
+                RvFile tdir = DB.DirRoot.Child(i);
+                ReturnCode returnCode = FixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
+                if (returnCode != ReturnCode.Good && returnCode != ReturnCode.Cancel)
+                {
+                    RepairStatus.ReportStatusReset();
+                    break;
+                }
+
+                if (Report.CancellationPending())
+                {
+                    break;
+                }
             }
         }
 

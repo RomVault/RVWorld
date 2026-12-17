@@ -20,6 +20,7 @@ namespace RomVaultCore.Scanner
         public static RvFile StartAt;
         public static EScanLevel EScanLevel;
         private static bool _fileErrorAbort;
+        private static Action _verifyStorage;
 
         public static void ScanFiles(ThreadWorker thWrk)
         {
@@ -60,15 +61,29 @@ namespace RomVaultCore.Scanner
                 {
                     _thWrk.Report(i + 1);
                     _thWrk.Report(new bgwText("Scanning Dir : " + lstDir[i].FullName));
-                    string lDir = lstDir[i].FullName;
-                    if (Directory.Exists(lDir))
+                    RvFile root = lstDir[i];
+                    try
                     {
-                        lstDir[i].GotStatus = GotStatus.Got;
-                        CheckADir(lstDir[i], null);
+                        if (root.IsInToSort)
+                            _verifyStorage = ToSortStorage.Watch(root.FullName);
+
+                        if (Directory.Exists(root.FullName))
+                        {
+                            root.GotStatus = GotStatus.Got;
+                            CheckADir(root, null);
+                        }
+                        else if (_verifyStorage != null)
+                            _thWrk.Report(new bgwShowError(root.FullName, "Storage unavailable. Scan skipped."));
+                        else
+                            root.MarkAsMissing();
                     }
-                    else
+                    catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
                     {
-                        lstDir[i].MarkAsMissing();
+                        _thWrk.Report(new bgwShowError(root.FullName, "Scan stopped. " + ex.Message));
+                    }
+                    finally
+                    {
+                        _verifyStorage = null;
                     }
 
                     if (_thWrk.CancellationPending || _fileErrorAbort)
@@ -173,7 +188,7 @@ namespace RomVaultCore.Scanner
             // this is a ScannedItem structure to store the data about the actual directory/files we are scanning
             // we will first populate this variable with the real file data from the directory, and then compare it
             // with the data in dbDir.
-            ScannedFile fileDir = Populate.FromADir(dbDir, EScanLevel, _thWrk, checkIndex, ref _fileErrorAbort);
+            ScannedFile fileDir = Populate.FromADir(dbDir, EScanLevel, _thWrk, checkIndex, ref _fileErrorAbort, _verifyStorage);
 
             if (fileDir == null)
             {
@@ -190,6 +205,7 @@ namespace RomVaultCore.Scanner
             }
 
             fileDir.Sort();
+            _verifyStorage?.Invoke();
 
             // now we scan down the dbDir and the fileDir, comparing them.
             // if we find a match we mark dbDir as found.

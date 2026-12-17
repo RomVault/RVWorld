@@ -90,6 +90,12 @@
                             <MenuItem Header="Open ToSort Directory" IsVisible="{Binding IsToSort}" IsEnabled="{Binding DirectoryExists}"
                                       Command="{Binding Owner.OpenDirectoryCommand}" CommandParameter="{Binding}"/>
                             <Separator IsVisible="{Binding IsToSort}"/>
+                            <MenuItem Header="Enable Volume Marker…" IsVisible="{Binding CanEnableMarker}"
+                                      Command="{Binding Owner.VolumeMarkerCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Forget Storage Identity" IsVisible="{Binding HasStorageIdentity}">
+                                <MenuItem Header="Forget checks for this folder and keep marker file"
+                                          Command="{Binding Owner.ForgetStorageCommand}" CommandParameter="{Binding}"/>
+                            </MenuItem>
                             <MenuItem Header="Set To Primary ToSort" IsVisible="{Binding ShowToSortSetPrimary}"
                                       Command="{Binding Owner.ToSortSetPrimaryCommand}" CommandParameter="{Binding}"/>
                             <MenuItem Header="Set To Cache ToSort" IsVisible="{Binding ShowToSortSetCache}"
