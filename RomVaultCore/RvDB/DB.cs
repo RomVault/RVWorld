@@ -160,16 +160,20 @@ namespace RomVaultCore.RvDB
                             return;
                         }
                     }
+                    DirRoot = new RvFile(br);
+                    // Only ToSort roots store filesystem paths. Child names can contain literal backslashes.
+                    for (int i = 1; i < DirRoot.ChildCount; i++)
+                    {
+                        RvFile root = DirRoot.Child(i);
+                        root.Name = RVIO.DirectoryPath.FromCache(root.Name);
+                    }
+
                     if ((DBVersion.VersionNow == 2 || DBVersion.VersionNow == 3) && Settings.rvSettings.CacheFile.Contains("3_2.Cache"))
                     {
-                        DirRoot = new RvFile(br);
                         Settings.rvSettings.CacheFile = Settings.rvSettings.CacheFile.Replace("3_2.Cache", "3_3.Cache");
                         Write();
                         Settings.WriteConfig();
                     }
-                    else
-                        DirRoot = new RvFile(br);
-
 
                     UpdateFixToSortStatus(DirRoot);
 
