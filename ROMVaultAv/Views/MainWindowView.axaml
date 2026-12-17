@@ -1,0 +1,107 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RomVaultAv.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="RomVaultAv.Views.MainWindowView"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/chip.ico"
+        FontSize="12"
+        Title="RomVault - Avalonia">
+    <Design.DataContext>
+        <!-- This only sets the DataContext for the previewer in an IDE,
+        to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+    <!-- Submenu items aren't attached until their submenu opens, so MenuItem.HotKey never fires for them. -->
+    <Window.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding TopMenu.UpdateNewDATsCommand}"/>
+        <KeyBinding Gesture="Shift+F5" Command="{Binding TopMenu.RefreshAllDATsCommand}"/>
+        <KeyBinding Gesture="Shift+F6" Command="{Binding TopMenu.ScanRomsLevel1Command}"/>
+        <KeyBinding Gesture="F6" Command="{Binding TopMenu.ScanRomsLevel2Command}"/>
+        <KeyBinding Gesture="Ctrl+F6" Command="{Binding TopMenu.ScanRomsLevel3Command}"/>
+        <KeyBinding Gesture="F9" Command="{Binding TopMenu.FixDatReportCommand}"/>
+        <KeyBinding Gesture="Shift+F9" Command="{Binding TopMenu.FullReportCommand}"/>
+        <KeyBinding Gesture="Ctrl+F9" Command="{Binding TopMenu.FixReportCommand}"/>
+        <KeyBinding Gesture="F10" Command="{Binding TopMenu.RomVaultSettingsCommand}"/>
+        <KeyBinding Gesture="Shift+F10" Command="{Binding TopMenu.DirectoryDATRulesCommand}"/>
+        <KeyBinding Gesture="Ctrl+F10" Command="{Binding TopMenu.DirectoryMappingsCommand}"/>
+        <KeyBinding Gesture="F1" Command="{Binding TopMenu.IconKeyCommand}"/>
+        <KeyBinding Gesture="F12" Command="{Binding TopMenu.AboutCommand}"/>
+    </Window.KeyBindings>
+    <Window.Styles>
+
+
+
+
+        <!-- Thin the tree rows.
+        TreeViewItem itself floors at 32px via the TreeViewItemMinHeight
+        resource (its own Padding is already 0). But the real floor turned
+        out to be the CheckBox in the row template: Fluent's CheckBox
+        template has an inner Grid hardcoded to
+        Height="{DynamicResource CheckBoxMinHeight}" (also 32) - a resource
+        binding, not a TemplateBinding, so setting CheckBox.MinHeight/
+        Padding directly (tried first) has no effect. Overriding
+        CheckBoxMinHeight down in TreeView.Resources below is what actually
+        shrinks it, scoped to just this tree's checkboxes. -->
+        <Style Selector="TreeViewItem">
+            <Setter Property="MinHeight" Value="10"/>
+            <Setter Property="Padding" Value="2,0"/>
+        </Style>
+
+
+    </Window.Styles>
+
+
+    <DockPanel>
+        <ContentControl DockPanel.Dock="Top" Content="{Binding TopMenu}"/>
+
+
+        <Grid RowDefinitions="160,*" ColumnSpacing="6" RowSpacing="6">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="100"/>
+                <ColumnDefinition Width="400" MinWidth="300"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*" MinWidth="100"/>
+            </Grid.ColumnDefinitions>
+
+
+            <ContentControl Grid.Column="0" Grid.Row="0" Grid.RowSpan="2" Content="{Binding LeftButtons}"/>
+
+            <ContentControl Grid.Column="1" Grid.Row="0" Content="{Binding TopDat}"/>
+
+            <ContentControl Grid.Column="1" Grid.Row="1" Content="{Binding Tree}"/>
+
+            <GridSplitter Grid.Column="2" Grid.Row="0" ResizeDirection="Columns" Background="DarkGray" Width="4" Grid.RowSpan="2" ToolTip.Tip="Drag to resize the DAT tree"/>
+
+            <Grid Grid.Column="3" Grid.Row="0"
+                  ColumnDefinitions="*,220"
+                  ColumnSpacing="6"
+                  RowDefinitions="*">
+
+                <ContentControl Grid.Column="0" Grid.Row="0" Content="{Binding TopGame}"/>
+                <ContentControl Grid.Column="1" Grid.Row="0" Content="{Binding Filter}"/>
+            </Grid>
+
+            <Grid Grid.Column="3" Grid.Row="1" ColumnDefinitions="*" ColumnSpacing="6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="80"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="*" MinHeight="80"/>
+                </Grid.RowDefinitions>
+
+
+                <ContentControl Grid.Column="0" Grid.Row="0" Content="{Binding GameGrid}"/>
+                <GridSplitter Grid.Column="0" Grid.Row="1" ResizeDirection="Rows" Background="DarkGray" Height="4" ToolTip.Tip="Drag to resize"/>
+                <ContentControl Grid.Column="0" Grid.Row="2" Content="{Binding RomGrid}"/>
+            </Grid>
+        </Grid>
+
+
+
+
+
+    </DockPanel>
+</Window>

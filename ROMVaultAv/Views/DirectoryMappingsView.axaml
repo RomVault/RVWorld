@@ -1,0 +1,131 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="460"
+        Width="700" Height="460" MinWidth="700" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        x:Class="RomVaultAv.Views.DirectoryMappingsView"
+        x:DataType="vm:DirectoryMappingsViewModel"
+        Icon="/Assets/chip.ico"
+        Title="{Binding Title}">
+    <Design.DataContext>
+        <vm:DirectoryMappingsViewModel/>
+    </Design.DataContext>
+    <Window.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style Selector="Border.pathBox">
+            <Setter Property="BorderBrush" Value="Gray"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,5"/>
+            <Setter Property="Padding" Value="4,0"/>
+        </Style>
+        <Style Selector="Border.pathBox > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="Button.icon">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Margin" Value="4,2,0,2"/>
+        </Style>
+        <Style Selector="DataGridCell">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="TextBlock.cellText">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <!-- Status colours are pastel, so force dark text on them; when a row is selected let the theme's selection show instead. -->
+        <Style Selector="DataGridRow:not(:selected) TextBlock.colored">
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+        <Style Selector="DataGridRow:selected Border.cellBackground">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="8" RowDefinitions="Auto,Auto,Auto,*,Auto">
+
+        <!-- Rule path / directory location -->
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="38,38">
+            <TextBlock Classes="label" Text="Rule Path:"/>
+            <Border Grid.Column="1" Classes="pathBox">
+                <TextBlock Text="{Binding RulePath}" ToolTip.Tip="{Binding RulePath}"/>
+            </Border>
+
+            <TextBlock Grid.Row="1" Classes="label" Text="Dir Location:"/>
+            <Border Grid.Row="1" Grid.Column="1" Classes="pathBox">
+                <TextBlock Text="{Binding DirLocation}" ToolTip.Tip="{Binding DirLocation}"/>
+            </Border>
+            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
+                <Button Classes="icon" Command="{Binding BrowseDirLocationCommand}"
+                        ToolTip.ShowDelay="1000"
+                        ToolTip.Tip="Select a new Directory mapping location for this path.">
+                    <Image Source="avares://RomVaultAv/Assets/btnSetLocation.png" Stretch="None"/>
+                </Button>
+                <Button Classes="icon" Command="{Binding ClearDirLocationCommand}"
+                        ToolTip.ShowDelay="1000"
+                        ToolTip.Tip="Use this to clear the directory mapping.&#x0a;This rule will still apply the archive options and checked options below to the selected directory.">
+                    <Image Source="avares://RomVaultAv/Assets/btnClearLocation.png" Stretch="None"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,6,0,0">
+            <Button Content="Delete" Width="100" HorizontalContentAlignment="Center"
+                    IsVisible="{Binding IsSingleRuleMode}" Command="{Binding DeleteCommand}"/>
+            <Button Content="Apply" Width="100" HorizontalContentAlignment="Center" Command="{Binding ApplyCommand}"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Text="Existing Mapping" FontWeight="Bold" Margin="0,6,0,4"
+                   IsVisible="{Binding !IsSingleRuleMode}"/>
+        <DataGrid Grid.Row="3"
+                  x:Name="MappingsGrid"
+                  ItemsSource="{Binding Mappings}"
+                  IsVisible="{Binding !IsSingleRuleMode}"
+                  DoubleTapped="MappingsGrid_DoubleTapped"
+                  SelectionMode="Extended"
+                  GridLinesVisibility="All"
+                  AutoGenerateColumns="False" IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Rule Path" Width="*" SortMemberPath="RulePath">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:DirMappingItem">
+                            <Panel>
+                                <Border Classes="cellBackground" Background="{Binding PathBackground}"/>
+                                <TextBlock Classes="cellText" Classes.colored="{Binding HasPathBackground}" Text="{Binding RulePath}"/>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Dir Location" Width="*" SortMemberPath="DirLocation">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:DirMappingItem">
+                            <Panel>
+                                <Border Classes="cellBackground" Background="{Binding LocationBackground}"/>
+                                <TextBlock Classes="cellText" Classes.colored="{Binding HasLocationBackground}" Text="{Binding DirLocation}"/>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Grid Grid.Row="4" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,6,0,0"
+              IsVisible="{Binding !IsSingleRuleMode}">
+            <Button Content="Delete Selected" Command="{Binding DeleteSelectedCommand}"
+                    CommandParameter="{Binding #MappingsGrid.SelectedItems}"/>
+            <Button Grid.Column="1" Content="Reset All" Margin="6,0,0,0" Command="{Binding ResetAllCommand}"/>
+            <Button Grid.Column="3" Content="Done" Width="100" HorizontalContentAlignment="Center" Command="{Binding DoneCommand}"/>
+        </Grid>
+    </Grid>
+</Window>

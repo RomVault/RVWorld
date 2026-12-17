@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RomVaultAv.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="465" d:DesignHeight="185"
+        x:Class="RomVaultAv.Views.SplashWindow"
+        x:DataType="vm:SplashViewModel"
+        Width="465" Height="185"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowDecorations="None"
+        WindowStartupLocation="CenterScreen"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        Icon="/Assets/chip.ico"
+        Title="Loading">
+
+    <Design.DataContext>
+        <vm:SplashViewModel/>
+    </Design.DataContext>
+
+    <!-- The whole splash fades in and out (like the original form's Opacity), so it lives on one panel over a transparent window. -->
+    <Canvas x:Name="SplashRoot" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" Opacity="0">
+        <Image Canvas.Left="0" Canvas.Top="0" Width="465" Height="110" Stretch="None"
+               Source="avares://RomVaultAv/Assets/SplashBackground.png"/>
+
+        <TextBlock x:Name="lblVersion" Canvas.Left="10" Canvas.Top="113" Width="445"
+                   TextAlignment="Center" FontSize="12" FontWeight="Bold"
+                   Text="{Binding VersionText}"/>
+
+        <Border x:Name="lblStatus" Canvas.Left="7" Canvas.Top="135" Width="450" Height="20"
+                Background="{DynamicResource TextControlBackground}"
+                BorderBrush="{DynamicResource TextControlBorderBrush}" BorderThickness="1" Padding="2,2,0,0">
+            <TextBlock FontSize="11" TextTrimming="CharacterEllipsis"
+                       Text="{Binding Status}"/>
+        </Border>
+
+        <ProgressBar x:Name="progressBar" Canvas.Left="7" Canvas.Top="159" Width="450" Height="19"
+                     MinHeight="19" CornerRadius="0"
+                     Minimum="0" Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}"/>
+    </Canvas>
+</Window>

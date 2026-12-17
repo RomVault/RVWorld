@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="30"
+             x:DataType="vm:TopMenuViewModel"
+             x:Class="RomVaultAv.Views.TopMenuView">
+    <Design.DataContext>
+        <vm:TopMenuViewModel/>
+    </Design.DataContext>
+    <Menu>
+        <MenuItem Header="Update DATs" IsEnabled="{Binding IsIdle}">
+            <MenuItem Header="Update New DATs" Command="{Binding UpdateNewDATsCommand}" InputGesture="F5"/>
+            <MenuItem Header="Refresh All DATs" Command="{Binding RefreshAllDATsCommand}" InputGesture="Shift+F5"/>
+        </MenuItem>
+        <MenuItem Header="Scan ROMs" IsEnabled="{Binding IsIdle}">
+            <MenuItem Header="Scan ticked new ROMs headers only" Command="{Binding ScanRomsLevel1Command}" InputGesture="Shift+F6"/>
+            <MenuItem Header="Scan ticked new ROMs with full hash check" Command="{Binding ScanRomsLevel2Command}" InputGesture="F6"/>
+            <MenuItem Header="ReScan all ticked ROMs with full hash check" Command="{Binding ScanRomsLevel3Command}" InputGesture="Ctrl+F6"/>
+        </MenuItem>
+        <MenuItem Header="Find Fixes" Command="{Binding FindFixesCommand}" HotKey="F7" InputGesture="F7"/>
+        <MenuItem Header="Fix ROMs" Command="{Binding FixRomsCommand}" HotKey="F8" InputGesture="F8"/>
+        <MenuItem Header="Reports" IsEnabled="{Binding IsIdle}">
+            <MenuItem Header="Fix Dat Report" Command="{Binding FixDatReportCommand}" InputGesture="F9"/>
+            <MenuItem Header="Full Report" Command="{Binding FullReportCommand}" InputGesture="Shift+F9"/>
+            <MenuItem Header="Fixable Report" Command="{Binding FixReportCommand}" InputGesture="Ctrl+F9"/>
+        </MenuItem>
+        <MenuItem Header="Settings" IsEnabled="{Binding IsIdle}">
+            <MenuItem Header="RomVault Settings" Command="{Binding RomVaultSettingsCommand}" InputGesture="F10"/>
+            <MenuItem Header="Directory DAT Rules" Command="{Binding DirectoryDATRulesCommand}" InputGesture="Shift+F10"/>
+            <MenuItem Header="Directory Mappings" Command="{Binding DirectoryMappingsCommand}" InputGesture="Ctrl+F10"/>
+        </MenuItem>
+        <MenuItem Header="Add ToSort" Command="{Binding AddToSortCommand}" HotKey="F11" InputGesture="F11"/>
+        <MenuItem Header="Help">
+            <MenuItem Header="Icon Key" Command="{Binding IconKeyCommand}" InputGesture="F1"/>
+            <MenuItem Header="About RomVault" Command="{Binding AboutCommand}" InputGesture="F12"/>
+        </MenuItem>
+    </Menu>
+</UserControl>

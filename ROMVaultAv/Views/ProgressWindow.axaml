@@ -1,0 +1,72 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="200"
+        x:Class="RomVaultAv.Views.ProgressWindow"
+        x:DataType="vm:ProgressWindowViewModel"
+        Width="600" Height="{Binding WindowHeight}"
+        MinWidth="400" MinHeight="{Binding WindowMinHeight}"
+        MaxHeight="{Binding WindowMaxHeight}"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/chip.ico"
+        Title="{Binding Title}">
+    <Design.DataContext>
+        <vm:ProgressWindowViewModel/>
+    </Design.DataContext>
+    <Window.Styles>
+        <Style Selector="TextBlock.status">
+            <Setter Property="Margin" Value="10,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="TextBlock.errorCell">
+            <Setter Property="Margin" Value="4,1"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.errorCell.isError">
+            <Setter Property="Foreground" Value="Red"/>
+        </Style>
+    </Window.Styles>
+    <Grid
+        ColumnDefinitions="*,100"
+        RowDefinitions="40,30,30,30,30,*">
+        <TextBlock Classes="status" Text="{Binding Line1}"/>
+        <TextBlock Classes="status" Grid.Column="1" Text="{Binding Line1Progress}" IsVisible="{Binding Progress2Visible}" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+        <TextBlock Classes="status" Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Line2}" IsVisible="{Binding Progress2Visible}"/>
+        <TextBlock Classes="status" Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Line3}"/>
+        <ProgressBar Grid.Row="3" Height="22" Minimum="0" Maximum="{Binding Progress2Max}" Margin="10,0,0,0" IsVisible="{Binding Progress2Visible}" Value="{Binding Progress2Value}" VerticalAlignment="Center"/>
+        <ProgressBar Grid.Row="4" Height="22" Minimum="0" Maximum="{Binding Progress1Max}" Margin="10,0,0,0" Value="{Binding Progress1Value}"  VerticalAlignment="Center"/>
+        <Button Grid.Row="4" Grid.Column="1" Content="{Binding ButtonText}" IsEnabled="{Binding ButtonEnabled}" IsCancel="True" Command="{Binding CancelCommand}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+
+        <DataGrid x:Name="ErrorGrid"
+                  Grid.Row="5" Grid.ColumnSpan="2"
+                  Margin="0,8,0,0"
+                  ItemsSource="{Binding DataGridItems}"
+                  IsReadOnly="True"
+                  CanUserResizeColumns="True"
+                  CanUserReorderColumns="False"
+                  CanUserSortColumns="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="All"
+                  SelectionChanged="ErrorGrid_SelectionChanged">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Error" Width="200">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:ProgressStatus">
+                            <TextBlock Classes="errorCell" Classes.isError="{Binding IsError}" Text="{Binding Error}" TextWrapping="Wrap"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Error Filename" Width="*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:ProgressStatus">
+                            <TextBlock Classes="errorCell" Classes.isError="{Binding IsError}" Text="{Binding FileName}" TextTrimming="CharacterEllipsis"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</Window>

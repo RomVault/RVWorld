@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RomVaultAv.ViewModels"
+             xmlns:views="using:RomVaultAv.Views"
+             xmlns:converters="using:Avalonia.Controls.Converters"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
+             x:DataType="vm:RVTreeViewModel"
+             x:Class="RomVaultAv.Views.RVTreeView"
+             x:Name="Root">
+
+    <TreeView ItemsSource="{Binding Children}" SelectionChanged="TreeView_SelectionChanged"
+              SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <TreeView.Styles>
+            <Style Selector="TreeViewItem" x:DataType="vm:RVTreeRowViewModel">
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                <!-- Fluent sets the chevron margin directly in its template, so it cannot be overridden by a style. -->
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <StackPanel>
+                            <Border Name="PART_LayoutRoot"
+                                    Classes="TreeViewItemLayoutRoot"
+                                    Focusable="True"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    MinHeight="{TemplateBinding MinHeight}"
+                                    TemplatedControl.IsTemplateFocusTarget="True">
+                                <Grid Name="PART_Header" ColumnDefinitions="Auto, *">
+                                    <Grid.Margin>
+                                        <MultiBinding Converter="{x:Static converters:TreeViewItemIndentConverter.Instance}">
+                                            <Binding Path="Level" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                            <DynamicResource ResourceKey="TreeViewItemIndent"/>
+                                        </MultiBinding>
+                                    </Grid.Margin>
+                                    <Panel Name="PART_ExpandCollapseChevronContainer" Margin="1,0">
+                                        <ToggleButton Name="PART_ExpandCollapseChevron"
+                                                      Theme="{StaticResource FluentTreeViewExpandCollapseChevron}"
+                                                      Focusable="False"
+                                                      IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"/>
+                                    </Panel>
+                                    <ContentPresenter Name="PART_HeaderPresenter"
+                                                      Grid.Column="1"
+                                                      Focusable="False"
+                                                      Background="Transparent"
+                                                      Content="{TemplateBinding Header}"
+                                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalAlignment}"
+                                                      Margin="{TemplateBinding Padding}"/>
+                                </Grid>
+                            </Border>
+                            <ItemsPresenter Name="PART_ItemsPresenter"
+                                            IsVisible="{TemplateBinding IsExpanded}"
+                                            ItemsPanel="{TemplateBinding ItemsPanel}"/>
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter>
+                <!-- Each row gets its own menu (Template = new instance per item), so its DataContext is that row.
+                     Child rows handle the request first, so the innermost row's menu opens. -->
+                <Setter Property="ContextMenu">
+                    <Template>
+                        <ContextMenu x:DataType="vm:RVTreeRowViewModel" Opening="RowMenu_Opening">
+                            <MenuItem Header="Scan"
+                                      Command="{Binding Owner.ScanCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Scan Quick (Headers Only)"
+                                      Command="{Binding Owner.ScanQuickCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Scan Full (Complete Re-Scan)"
+                                      Command="{Binding Owner.ScanFullCommand}" CommandParameter="{Binding}"/>
+
+                            <!-- Main menu (FrmMain.InitializeTreeMainMenu) -->
+                            <MenuItem Header="Set Dir Dat Settings" IsVisible="{Binding ShowMainMenuItems}"
+                                      Command="{Binding Owner.DirSettingsCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Set Dir Mappings" IsVisible="{Binding ShowMainMenuItems}"
+                                      Command="{Binding Owner.DirMappingsCommand}" CommandParameter="{Binding}"/>
+                            <Separator IsVisible="{Binding ShowMainMenuItems}"/>
+                            <MenuItem Header="Open Directory" IsVisible="{Binding ShowMainMenuItems}" IsEnabled="{Binding DirectoryExists}"
+                                      Command="{Binding Owner.OpenDirectoryCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Save fix DATs" IsVisible="{Binding ShowMainMenuItems}"
+                                      Command="{Binding Owner.SaveFixDatsCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Save full DAT" IsVisible="{Binding ShowMainMenuItems}"
+                                      Command="{Binding Owner.SaveFullDatCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Reset Corrupt for scanning" IsVisible="{Binding ShowResetCorrupt}"
+                                      Command="{Binding Owner.ResetCorruptCommand}" CommandParameter="{Binding}"/>
+
+                            <!-- ToSort menu (FrmMain.InitializeTreeToSortMenu) -->
+                            <MenuItem Header="Open ToSort Directory" IsVisible="{Binding IsToSort}" IsEnabled="{Binding DirectoryExists}"
+                                      Command="{Binding Owner.OpenDirectoryCommand}" CommandParameter="{Binding}"/>
+                            <Separator IsVisible="{Binding IsToSort}"/>
+                            <MenuItem Header="Set To Primary ToSort" IsVisible="{Binding ShowToSortSetPrimary}"
+                                      Command="{Binding Owner.ToSortSetPrimaryCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Set To Cache ToSort" IsVisible="{Binding ShowToSortSetCache}"
+                                      Command="{Binding Owner.ToSortSetCacheCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Set To File Only ToSort" IsVisible="{Binding ShowToSortSetFileOnly}"
+                                      Command="{Binding Owner.ToSortSetFileOnlyCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Clear File Only ToSort" IsVisible="{Binding ShowToSortClearFileOnly}"
+                                      Command="{Binding Owner.ToSortClearFileOnlyCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Remove" IsVisible="{Binding IsToSort}" IsEnabled="{Binding CanToSortRemove}"
+                                      Command="{Binding Owner.ToSortRemoveCommand}" CommandParameter="{Binding}"/>
+                            <Separator IsVisible="{Binding IsToSort}"/>
+                            <MenuItem Header="Move Up" IsVisible="{Binding IsToSort}" IsEnabled="{Binding CanToSortMoveUp}"
+                                      Command="{Binding Owner.ToSortMoveUpCommand}" CommandParameter="{Binding}"/>
+                            <MenuItem Header="Move Down" IsVisible="{Binding IsToSort}" IsEnabled="{Binding CanToSortMoveDown}"
+                                      Command="{Binding Owner.ToSortMoveDownCommand}" CommandParameter="{Binding}"/>
+                        </ContextMenu>
+                    </Template>
+                </Setter>
+            </Style>
+        </TreeView.Styles>
+
+        <TreeView.Resources>
+            <!-- Scoped to this TreeView only; doesn't affect
+            checkboxes elsewhere in the app. -->
+            <x:Double x:Key="CheckBoxMinHeight">20</x:Double>
+            <!-- Fluent's default (32) keeps rows tall; let each row size to its content instead. -->
+            <x:Double x:Key="TreeViewItemMinHeight">0</x:Double>
+			<x:Double x:Key="TreeViewItemIndent">24</x:Double>
+        </TreeView.Resources>
+
+        <TreeView.ItemTemplate>
+            <TreeDataTemplate x:DataType="vm:RVTreeRowViewModel" ItemsSource="{Binding Children}">
+                <views:RVTreeRow/>
+            </TreeDataTemplate>
+        </TreeView.ItemTemplate>
+    </TreeView>
+</UserControl>

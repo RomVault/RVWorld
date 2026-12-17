@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1027" d:DesignHeight="500"
+        x:Class="RomVaultAv.Views.ProgressWindowFix"
+        x:DataType="vm:ProgressWindowFixViewModel"
+        Width="1027" Height="500"
+        MinWidth="400" MinHeight="200"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/chip.ico"
+        Title="{Binding Title}">
+    <Design.DataContext>
+        <vm:ProgressWindowFixViewModel/>
+    </Design.DataContext>
+    <Window.Styles>
+        <Style Selector="DataGridCell.right">
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+        </Style>
+    </Window.Styles>
+    <Grid
+        ColumnDefinitions="*,100"
+        RowDefinitions="30,34,*">
+        <TextBlock Text="{Binding Line1}" Grid.ColumnSpan="2" Margin="10,0,10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <ProgressBar Grid.Row="1" Height="23" Minimum="0" Maximum="{Binding Progress1Max}" Margin="10,0,0,0" Value="{Binding Progress1Value}"  VerticalAlignment="Center"/>
+        <Button Grid.Row="1" Grid.Column="1" Content="{Binding ButtonText}" IsEnabled="{Binding ButtonEnabled}" IsCancel="True" Command="{Binding CancelCommand}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+
+        <DataGrid x:Name="FixDataGrid"
+                  Grid.Row="2"
+                  Grid.ColumnSpan="2"
+                  Margin="0,8,0,4"
+                  RowHeight="18"
+                  ColumnHeaderHeight="25"
+                  IsReadOnly="True"
+                  CanUserResizeColumns="True"
+                  CanUserReorderColumns="False"
+                  CanUserSortColumns="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="All"
+                  SelectionChanged="FixDataGrid_SelectionChanged"
+                  ItemsSource="{Binding DataGridItems}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Directory (Fixing)" Binding="{Binding FixDir}" Width="250"/>
+                <DataGridTextColumn Header="Archive (Fixing)" Binding="{Binding FixZip}" Width="200"/>
+                <DataGridTextColumn Header="File (Fixing)" Binding="{Binding FixFile}" Width="200"/>
+                <DataGridTextColumn Header="Size (Fixing)" Binding="{Binding FixSize}" Width="100" CellStyleClasses="right"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding FixStatus}" Width="100"/>
+                <DataGridTextColumn Header="Directory (From)" Binding="{Binding FromDir}" Width="150"/>
+                <DataGridTextColumn Header="Archive (From)" Binding="{Binding FromZip}" Width="100"/>
+                <DataGridTextColumn Header="File (From)" Binding="{Binding FromFile}" Width="100"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</Window>

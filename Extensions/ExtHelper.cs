@@ -1,12 +1,11 @@
 ﻿using System;
-using System.Windows.Forms;
 using System.Xml.Linq;
 
 namespace Extensions
 {
-    public class ExtHelper
+    public static class ExtHelper
     {
-        public static void AddIns(Form mainForm, Func<bool> IsWorking, Action UpdateDats, Action UpdateMIA)
+        public static void AddIns(object mainForm, Func<bool> IsWorking, Action UpdateDats, Action UpdateMIA)
         {
         }
 

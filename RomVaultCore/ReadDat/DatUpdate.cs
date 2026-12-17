@@ -34,7 +34,7 @@ namespace RomVaultCore.ReadDat
                 }
 
                 _thWrk.Report(new bgwText("Clearing DB Status"));
-                RepairStatus.ReportStatusReset(DB.DirRoot);
+                RepairStatus.ReportStatusReset();
 
                 _datCount = 0;
 

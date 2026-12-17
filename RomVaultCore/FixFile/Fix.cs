@@ -53,7 +53,7 @@ namespace RomVaultCore.FixFile
                     ReturnCode returnCode = FixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
                     if (returnCode != ReturnCode.Good && returnCode != ReturnCode.Cancel)
                     {
-                        RepairStatus.ReportStatusReset(DB.DirRoot);
+                        RepairStatus.ReportStatusReset();
                         break;
                     }
 

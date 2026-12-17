@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="1000"
+        Width="620"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        x:Class="RomVaultAv.Views.IconKeyView"
+        x:DataType="vm:IconKeyViewModel"
+        Icon="/Assets/chip.ico"
+        Title="Icon Key to ROM Status">
+    <Design.DataContext>
+        <vm:IconKeyViewModel/>
+    </Design.DataContext>
+
+    <!-- Translucent tint over the opaque window background, like the original's darker form background. -->
+    <Border Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Sections}" Margin="6,4,6,6">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:IconKeySection">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Header}" FontSize="16" FontWeight="Bold" Margin="0,4,0,4"/>
+                        <ItemsControl ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:IconKeyItem">
+                                    <Grid ColumnDefinitions="48,*" ColumnSpacing="2" Margin="0,0,0,4">
+                                        <!-- The status icons are drawn for a white background, so keep it white in both themes. -->
+                                        <Border Width="48" Height="42" Background="White" BorderBrush="Gray" BorderThickness="1">
+                                            <Image Source="{Binding Icon}" Stretch="None" ToolTip.Tip="{Binding Status}"/>
+                                        </Border>
+                                        <Border Grid.Column="1" MinHeight="42" Padding="6,2"
+                                                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                                                BorderBrush="Gray" BorderThickness="1">
+                                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+    </Border>
+</Window>

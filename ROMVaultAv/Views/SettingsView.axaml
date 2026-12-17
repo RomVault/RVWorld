@@ -1,0 +1,140 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="820"
+        Width="600"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        x:Class="RomVaultAv.Views.SettingsView"
+        x:DataType="vm:SettingsViewModel"
+        Icon="/Assets/chip.ico"
+        Title="RomVault Settings">
+    <Design.DataContext>
+        <vm:SettingsViewModel/>
+    </Design.DataContext>
+    <Window.Resources>
+        <StreamGeometry x:Key="EyeIcon">M1,12 C5,5 19,5 23,12 C19,19 5,19 1,12 Z M12,8.5 A3.5,3.5 0 1 0 12,15.5 A3.5,3.5 0 1 0 12,8.5 Z M12,10.5 A1.5,1.5 0 1 0 12,13.5 A1.5,1.5 0 1 0 12,10.5 Z</StreamGeometry>
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="Border.group">
+            <Setter Property="BorderBrush" Value="Gray"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="10,6,10,8"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.groupHeader">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style Selector="Border.group TextBlock.label">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style Selector="Border.group CheckBox">
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+    </Window.Styles>
+
+    <StackPanel Margin="12">
+
+        <!-- Core Settings -->
+        <Border Classes="group">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                <TextBlock Grid.ColumnSpan="3" Classes="groupHeader" Text="Core Settings:"/>
+
+                <TextBlock Grid.Row="1" Classes="label" Text="DATRoot:"/>
+                <Border Grid.Row="1" Grid.Column="1" BorderBrush="Gray" BorderThickness="1" Padding="6,0" Margin="0,0,6,0" MinHeight="30">
+                    <TextBlock Text="{Binding DatRoot}" ToolTip.Tip="{Binding DatRoot}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </Border>
+                <Button Grid.Row="1" Grid.Column="2" Content="Set" MinWidth="60" HorizontalContentAlignment="Center" Command="{Binding BrowseDatRootCommand}"/>
+
+                <TextBlock Grid.Row="2" Classes="label" Text="Fixing Level:"/>
+                <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding FixLevels}" SelectedIndex="{Binding FixLevelIndex, Mode=TwoWay}"/>
+
+                <TextBlock Grid.Row="3" Grid.ColumnSpan="3" Margin="0,4,0,0">Filenames not to remove:<LineBreak/>- One rule per line<LineBreak/>- Basic rules support * and ? wildcards<LineBreak/>- Regex rules must start with 'regex:'<LineBreak/>- Scanning Ignore rules must start with 'ignore:'</TextBlock>
+                <TextBox Grid.Row="4" Grid.ColumnSpan="3" Height="130"
+                         AcceptsReturn="True" TextWrapping="NoWrap"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         Text="{Binding IgnoreFiles}"/>
+
+                <CheckBox Grid.Row="5" Grid.ColumnSpan="3" Content="Double check file exists elsewhere before deleting" IsChecked="{Binding DoubleCheckDelete}"/>
+                <StackPanel Grid.Row="6" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8">
+                    <CheckBox Content="Save Cache on timer every" IsChecked="{Binding CacheSaveTimerEnabled}"/>
+                    <NumericUpDown Minimum="5" Maximum="60" Increment="5" FormatString="0" Width="120" VerticalAlignment="Center"
+                                   Value="{Binding CacheSaveTimePeriod}"/>
+                    <TextBlock Text="Minutes" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- DatVault -->
+        <Border Classes="group">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                <TextBlock Grid.ColumnSpan="4" Classes="groupHeader" Text="DatVault:"/>
+
+                <TextBlock Grid.Row="1" Classes="label" Text="DatVault Key:"/>
+                <TextBox Grid.Row="1" Grid.Column="1" PasswordChar="*" RevealPassword="{Binding ShowDatVaultKey}" Text="{Binding DatVaultKey}"/>
+                <ToggleButton Grid.Row="1" Grid.Column="2" Margin="4,0" Padding="6,4" VerticalAlignment="Stretch"
+                              IsChecked="{Binding ShowDatVaultKey}" ToolTip.Tip="Show / hide the key">
+                    <PathIcon Data="{StaticResource EyeIcon}" Width="18" Height="18"/>
+                </ToggleButton>
+                <Button Grid.Row="1" Grid.Column="3" Content="Validate Online" Command="{Binding ValidateKeyCommand}"/>
+
+                <CheckBox Grid.Row="2" Grid.ColumnSpan="4" Content="Delete previous Cue file zips in ToSort" IsChecked="{Binding DeleteOldCueFiles}"/>
+            </Grid>
+        </Border>
+
+        <!-- MIA -->
+        <Border Classes="group">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="groupHeader" Text="MIA:"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Consider files MIA if unfound after" VerticalAlignment="Center"/>
+                    <NumericUpDown Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="130" VerticalAlignment="Center"
+                                   Value="{Binding MIADays}"/>
+                    <TextBlock Text="days" VerticalAlignment="Center"/>
+                </StackPanel>
+                <CheckBox Content="Enable Newly Missing rom status" IsChecked="{Binding ShowNewMIA}"/>
+                <CheckBox Content="Send Found MIA notifications" IsChecked="{Binding SendFoundMIA}"/>
+                <CheckBox Content="Send anonymously" Margin="24,0,0,0" IsChecked="{Binding SendFoundMIAAnon}" IsEnabled="{Binding SendFoundMIA}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Compression -->
+        <Border Classes="group">
+            <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                <TextBlock Grid.ColumnSpan="2" Classes="groupHeader" Text="Compression:"/>
+
+                <TextBlock Grid.Row="1" Classes="label" Text="Max ZSTD workers:"/>
+                <ComboBox Grid.Row="1" Grid.Column="1" Width="110" MaxDropDownHeight="300"
+                          ItemsSource="{Binding ZstdWorkerOptions}" SelectedIndex="{Binding ZstdWorkersIndex, Mode=TwoWay}"/>
+
+                <TextBlock Grid.Row="2" Classes="label" Text="Default 7Z type:"/>
+                <ComboBox Grid.Row="2" Grid.Column="1" Width="200"
+                          ItemsSource="{Binding SevenZipStructures}" SelectedIndex="{Binding SevenZipStructureIndex, Mode=TwoWay}"/>
+            </Grid>
+        </Border>
+
+        <!-- Logging -->
+        <Border Classes="group">
+            <StackPanel>
+                <TextBlock Classes="groupHeader" Text="Logging:"/>
+                <CheckBox Content="Show detailed actions in Fixing Status window" IsChecked="{Binding DetailedFixReporting}"/>
+                <CheckBox Content="Enable Debug logging" IsChecked="{Binding DebugLogsEnabled}"/>
+                <CheckBox Content="Do not report feedback" IsChecked="{Binding DoNotReportFeedback}"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,4,0,0">
+            <Button Content="OK" Width="90" HorizontalContentAlignment="Center" IsDefault="True" Command="{Binding OkCommand}"/>
+            <Button Content="Cancel" Width="90" HorizontalContentAlignment="Center" IsCancel="True" Command="{Binding CancelCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

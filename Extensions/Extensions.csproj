@@ -1,7 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFrameworks>net10.0-windows;net48</TargetFrameworks>
-		<UseWindowsForms>true</UseWindowsForms>
+		<TargetFrameworks>net10.0;net48</TargetFrameworks>
 		<Configurations>Debug;Release;</Configurations>
 		<ForceDesignerDPIUnaware>true</ForceDesignerDPIUnaware>
 		<NoWarn>$(NoWarn);WFO1000;CA1416</NoWarn>

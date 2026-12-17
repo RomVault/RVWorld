@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+             xmlns:helper="clr-namespace:RomVaultAv.Helper"
+             mc:Ignorable="d" d:DesignWidth="100" d:DesignHeight="450"
+             x:DataType="vm:LeftButtonsViewModel"
+             x:Class="RomVaultAv.Views.LeftButtonsView">
+
+    <Design.DataContext>
+        <vm:LeftButtonsViewModel/>
+    </Design.DataContext>
+
+    <UserControl.Styles>
+
+
+
+        <!-- Image buttons: no chrome, and the PNG swaps on IsEnabled.
+        Source is set here (not inline) so the :disabled rule can win. -->
+        <Style Selector="Button.ImageButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="1"/>
+        </Style>
+
+        <Style Selector="Button#bUpdate Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnUpdateDats_Enabled}"/>
+        </Style>
+        <Style Selector="Button#bUpdate:disabled Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnUpdateDats_Disabled}"/>
+        </Style>
+
+        <Style Selector="Button#bScan Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnScanRoms_Enabled}"/>
+        </Style>
+        <Style Selector="Button#bScan:disabled Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnScanRoms_Disabled}"/>
+        </Style>
+
+        <Style Selector="Button#bFindFix Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnFindFixes_Enabled}"/>
+        </Style>
+        <Style Selector="Button#bFindFix:disabled Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnFindFixes_Disabled}"/>
+        </Style>
+
+        <Style Selector="Button#bFix Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnFixFiles_Enabled}"/>
+        </Style>
+        <Style Selector="Button#bFix:disabled Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnFixFiles_Disabled}"/>
+        </Style>
+
+        <Style Selector="Button#bReport Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnReport_Enabled}"/>
+        </Style>
+        <Style Selector="Button#bReport:disabled Image">
+            <Setter Property="Source" Value="{helper:AssetBitmap btnReport_Disabled}"/>
+        </Style>
+    </UserControl.Styles>
+
+
+
+    <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Vertical">
+        <Button x:Name="bUpdate" Classes="ImageButton" ToolTip.Tip="Update DAT" IsEnabled="{Binding IsIdle}">
+            <Image Stretch="Uniform"/>
+        </Button>
+        <Button x:Name="bScan" Classes="ImageButton" ToolTip.Tip="Scan" IsEnabled="{Binding IsIdle}">
+            <Image Stretch="Uniform"/>
+        </Button>
+        <Button x:Name="bFindFix" Classes="ImageButton" ToolTip.Tip="Find Fix" IsEnabled="{Binding IsIdle}">
+            <Image Stretch="Uniform"/>
+        </Button>
+        <Button x:Name="bFix" Classes="ImageButton" ToolTip.Tip="Fix" IsEnabled="{Binding IsIdle}">
+            <Image Stretch="Uniform"/>
+        </Button>
+        <Button x:Name="bReport" Classes="ImageButton" IsEnabled="{Binding IsIdle}"
+                ToolTip.Tip="Left Click: Fix DATs (Missing &amp; MIA only)&#x0a;Right Click: Fix DATs (including Fixable)">
+            <Image Stretch="Uniform"/>
+        </Button>
+
+
+    </StackPanel>
+
+
+</UserControl>

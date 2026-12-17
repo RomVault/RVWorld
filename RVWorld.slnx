@@ -71,6 +71,7 @@
     <BuildType Solution="Debug|Any CPU" Project="ReleaseProd" />
     <Platform Solution="*|x64" Project="X64" />
   </Project>
+  <Project Path="ROMVaultAv/RomVaultAv.csproj" />
   <Project Path="RomVaultCmd/RomVaultCmd.csproj">
     <Platform Solution="*|x64" Project="X64" />
   </Project>

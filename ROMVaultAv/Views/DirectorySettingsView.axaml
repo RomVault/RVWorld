@@ -1,0 +1,263 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="700"
+        Width="760" Height="700" MinWidth="740" MinHeight="600"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        x:Class="RomVaultAv.Views.DirectorySettingsView"
+        x:DataType="vm:DirectorySettingsViewModel"
+        Icon="/Assets/chip.ico"
+        Title="{Binding Title}">
+    <Design.DataContext>
+        <vm:DirectorySettingsViewModel/>
+    </Design.DataContext>
+    <Window.Styles>
+        <Style Selector="Border.group">
+            <Setter Property="BorderBrush" Value="Gray"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="10,6,10,8"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.groupHeader">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style Selector="Border.group CheckBox">
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Padding" Value="10,4"/>
+        </Style>
+        <Style Selector="ListBox.categories ListBoxItem">
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <Style Selector="Border.pathBox">
+            <Setter Property="BorderBrush" Value="Gray"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,5,0,5"/>
+            <Setter Property="Padding" Value="4,0"/>
+        </Style>
+        <Style Selector="Border.pathBox > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="DataGridCell">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="TextBlock.cellText">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="6,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <!-- Status colours are pastel, so force dark text on them; when a row is selected let the theme's selection show instead. -->
+        <Style Selector="DataGridRow:not(:selected) TextBlock.colored">
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+        <Style Selector="DataGridRow:selected Border.cellBackground">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="8" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+
+        <!-- Rule path -->
+        <Grid ColumnDefinitions="Auto,*" Height="38">
+            <TextBlock Classes="label" Text="Rule Path:"/>
+            <Border Grid.Column="1" Classes="pathBox">
+                <TextBlock Text="{Binding RulePath}" ToolTip.Tip="{Binding RulePath}"/>
+            </Border>
+        </Grid>
+
+        <!-- Fixed height so the window does not resize when switching tabs. -->
+        <TabControl Grid.Row="1" x:Name="RuleTabs" Height="350" Padding="0,6,0,0">
+
+            <TabItem Header="Directory/Merge Rules">
+                <StackPanel>
+                    <Border Classes="group">
+                        <StackPanel>
+                            <TextBlock Classes="groupHeader" Text="Multi DAT Directory Setting"/>
+                            <CheckBox Content="Don't auto add DAT directories" IsChecked="{Binding MultiDatDirOverride}"
+                                      ToolTip.ShowDelay="1000"
+                                      ToolTip.Tip="If two or more DATs share a directory RomVault will automatically&#x0a;make a sub-directory for each DAT so that they do not conflict with each other.&#x0a;Checking this will stop sub-directories being automatically added."/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="group">
+                        <Grid ColumnDefinitions="Auto,160,Auto,*,Auto,130" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                            <TextBlock Grid.ColumnSpan="6" Classes="groupHeader" Text="DAT Rule Settings"/>
+
+                            <TextBlock Grid.Row="1" Classes="label" Text="Archive Type:"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding FileTypes}" SelectedIndex="{Binding FileTypeIndex, Mode=TwoWay}"/>
+                            <CheckBox Grid.Row="1" Grid.Column="2" Margin="10,0,0,0" Content="Override DAT"
+                                      IsChecked="{Binding FileTypeOverride}" IsEnabled="{Binding IsFileTypeOverrideEnabled}"
+                                      ToolTip.ShowDelay="1000"
+                                      ToolTip.Tip="Checking this will force the selected archive type to be used.&#x0a;If unchecked and if the DAT specifies an archive type the DATs archive type will override this setting."/>
+                            <TextBlock Grid.Row="1" Grid.Column="4" Classes="label" Text="ROM/CHD Filter:"/>
+                            <ComboBox Grid.Row="1" Grid.Column="5" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding FilterTypes}" SelectedIndex="{Binding FilterTypeIndex, Mode=TwoWay}"/>
+
+                            <TextBlock Grid.Row="2" Classes="label" Text="Compression Type:"/>
+                            <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding CompressionOptions}" SelectedIndex="{Binding CompressionIndex, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsCompressionEnabled}"/>
+                            <CheckBox Grid.Row="2" Grid.Column="2" Margin="10,0,0,0" Content="Convert when fixing"
+                                      IsChecked="{Binding ConvertWhenFixing}" IsEnabled="{Binding IsConvertWhenFixingEnabled}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="4" Classes="label" Text="Header Type:"/>
+                            <ComboBox Grid.Row="2" Grid.Column="5" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding HeaderTypes}" SelectedIndex="{Binding HeaderTypeIndex, Mode=TwoWay}"/>
+
+                            <TextBlock Grid.Row="3" Classes="label" Text="Merge Type:"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding MergeTypes}" SelectedIndex="{Binding MergeTypeIndex, Mode=TwoWay}"/>
+                            <CheckBox Grid.Row="3" Grid.Column="2" Margin="10,0,0,0" Content="Override DAT"
+                                      IsChecked="{Binding MergeTypeOverride}"
+                                      ToolTip.ShowDelay="1000"
+                                      ToolTip.Tip="Checking this will force the selected merge type to be used.&#x0a;If unchecked and if the DAT specifies a merge type the DATs merge type will override this setting."/>
+
+                            <CheckBox Grid.Row="4" Content="Single Archive" IsChecked="{Binding SingleArchive}"
+                                      ToolTip.ShowDelay="1000"
+                                      ToolTip.Tip="Checking this will turn the DATs in these directories into single archives.&#x0a; These archives will contain an internal sub-directories for each set in the DATs.&#x0a;(Don't use this with 'File' archive type as it will do nothing useful.)"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="4" HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding DirTypes}" SelectedIndex="{Binding DirTypeIndex, Mode=TwoWay}"
+                                      IsEnabled="{Binding SingleArchive}"/>
+
+                            <CheckBox Grid.Row="5" Grid.ColumnSpan="6" Content="Use description (instead of name) for auto added paths"
+                                      IsChecked="{Binding UseDescription}"
+                                      ToolTip.ShowDelay="1000"
+                                      ToolTip.Tip="For the auto generated directories names &amp; single archive names.&#x0a;RomVault will us the 'name' in the header of the DAT,&#x0a;Checking this will switch to using the 'description' in the header.&#x0a;If there is no 'description' the 'name' tag will be used.&#x0a;If there is no 'name' tag, the DAT filename will be used."/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Advanced Options">
+                <Border Classes="group">
+                    <Grid ColumnDefinitions="*,Auto,200" RowDefinitions="Auto,*">
+                        <TextBlock Grid.ColumnSpan="3" Classes="groupHeader" Text="Advanced Options"/>
+
+                        <StackPanel Grid.Row="1" Spacing="4">
+                            <CheckBox Content="Add Category Sub Directories" IsChecked="{Binding AddCategorySubDirs}"/>
+                            <CheckBox Content="Use ID for Numbered DAT Names (No-Intro DATs)" IsChecked="{Binding UseIdForName}"/>
+                            <CheckBox Content="Only Keep Complete Sets" IsChecked="{Binding CompleteOnly}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="8,0">
+                            <Button Command="{Binding MoveCategoryUpCommand}" Padding="4" ToolTip.Tip="Move category up">
+                                <Image Source="avares://RomVaultAv/Assets/pngUp.png" Width="24" Height="24"/>
+                            </Button>
+                            <Button Command="{Binding MoveCategoryDownCommand}" Padding="4" ToolTip.Tip="Move category down">
+                                <Image Source="avares://RomVaultAv/Assets/pngDown.png" Width="24" Height="24"/>
+                            </Button>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="2" BorderBrush="Gray" BorderThickness="1">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Category Priority" FontWeight="SemiBold" Margin="6,3"/>
+                                <ListBox x:Name="CategoryList" Classes="categories"
+                                         ItemsSource="{Binding Categories}"
+                                         SelectedIndex="{Binding SelectedCategoryIndex, Mode=TwoWay}"
+                                         IsEnabled="{Binding AddCategorySubDirs}"
+                                         SelectionMode="Single"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <TabItem Header="Filename Exclude">
+                <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,*" Margin="4,0,4,8">
+                    <TextBlock Text="Filenames not to remove from RomDir's" Margin="0,0,0,4"/>
+                    <TextBox Grid.Row="1"
+                             AcceptsReturn="True" TextWrapping="NoWrap"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             Text="{Binding IgnoreFiles}"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Margin="12,0,0,0" TextWrapping="Wrap">One rule per line<LineBreak/>Basic rules support * and ? wildcards<LineBreak/>Regex rules must start with "regex:"</TextBlock>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,6,0,0">
+            <Button Content="Delete" Width="100" HorizontalContentAlignment="Center"
+                    IsVisible="{Binding IsSingleRuleMode}" Command="{Binding DeleteCommand}"/>
+            <Button Content="Apply" Width="100" HorizontalContentAlignment="Center" Command="{Binding ApplyCommand}"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="3" Text="Existing Dat Rules" FontWeight="Bold" Margin="0,6,0,4"
+                   IsVisible="{Binding !IsSingleRuleMode}"/>
+        <DataGrid Grid.Row="4"
+                  x:Name="RulesGrid"
+                  ItemsSource="{Binding Rules}"
+                  IsVisible="{Binding !IsSingleRuleMode}"
+                  DoubleTapped="RulesGrid_DoubleTapped"
+                  SelectionMode="Extended"
+                  GridLinesVisibility="All"
+                  AutoGenerateColumns="False" IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Rule Path" Width="5*" SortMemberPath="RulePath">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:DatRuleItem">
+                            <Panel>
+                                <Border Classes="cellBackground" Background="{Binding RowBackground}"/>
+                                <TextBlock Classes="cellText" Classes.colored="{Binding HasRowBackground}" Text="{Binding RulePath}"/>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Archive Type" Width="2*" SortMemberPath="ArchiveType">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:DatRuleItem">
+                            <Panel>
+                                <Border Classes="cellBackground" Background="{Binding RowBackground}"/>
+                                <TextBlock Classes="cellText" Classes.colored="{Binding HasRowBackground}" Text="{Binding ArchiveType}"/>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Merge Type" Width="2*" SortMemberPath="MergeType">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:DatRuleItem">
+                            <Panel>
+                                <Border Classes="cellBackground" Background="{Binding RowBackground}"/>
+                                <TextBlock Classes="cellText" Classes.colored="{Binding HasRowBackground}" Text="{Binding MergeType}"/>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Single" Width="*" SortMemberPath="SingleArchive">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:DatRuleItem">
+                            <Panel>
+                                <Border Classes="cellBackground" Background="{Binding RowBackground}"/>
+                                <Image Source="avares://RomVaultAv/Assets/Tick.png" Stretch="None" IsVisible="{Binding SingleArchive}"/>
+                                <Image Source="avares://RomVaultAv/Assets/unTick.png" Stretch="None" IsVisible="{Binding !SingleArchive}"/>
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Grid Grid.Row="5" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,6,0,0"
+              IsVisible="{Binding !IsSingleRuleMode}">
+            <Button Content="Delete Selected" Command="{Binding DeleteSelectedCommand}"
+                    CommandParameter="{Binding #RulesGrid.SelectedItems}"/>
+            <Button Grid.Column="1" Content="Reset All" Margin="6,0,0,0" Command="{Binding ResetAllCommand}"/>
+            <Button Grid.Column="3" Content="Done" Width="100" HorizontalContentAlignment="Center" Command="{Binding DoneCommand}"/>
+        </Grid>
+    </Grid>
+</Window>

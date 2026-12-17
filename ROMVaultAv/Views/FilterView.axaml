@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="210" d:DesignHeight="160"
+             x:DataType="vm:FilterViewModel"
+             x:Class="RomVaultAv.Views.FilterView">
+    <Design.DataContext>
+        <vm:FilterViewModel/>
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <!-- Shrink just the tick box (not the label) to 80%, matching the checkboxes in RVTreeRow. -->
+        <Style Selector="CheckBox /template/ Border#NormalRectangle, CheckBox /template/ Viewbox">
+            <Setter Property="RenderTransform" Value="scale(0.8)"/>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Grid.Column="3" Grid.Row="0" Orientation="Vertical" HorizontalAlignment="Center">
+        <StackPanel.Resources> 
+            <x:Double x:Key="CheckBoxMinHeight">20</x:Double>
+        </StackPanel.Resources>
+        <CheckBox x:Name="cbShowComplete" Content="Show Complete" IsChecked="{Binding bShowComplete}"/>
+        <CheckBox x:Name="cbShowPartial" Content="Show Partial" IsChecked="{Binding bShowPartial}"/>
+        <CheckBox x:Name="cbShowEmpty" Content="Show Empty" IsChecked="{Binding bShowEmpty}"/>
+        <CheckBox x:Name="cbShowFixes" Content="Show Fixes" IsChecked="{Binding bShowFixes}"/>
+        <CheckBox x:Name="cbShowMIA" Content="Show MIA" IsChecked="{Binding bShowMIA}"/>
+        <CheckBox x:Name="cbShowMerged" Content="Show Merged/Deduped" IsChecked="{Binding bShowMerged}"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <TextBox x:Name="tbFilter" Width="180" Margin="0" MinHeight="0" Height="20" Padding="4,0" VerticalContentAlignment="Center" Text="{Binding FilterText}"/>
+            <Button x:Name="bReset" Margin="3" MinHeight="0" Height="22" Padding="4,1" Content="X" Command="{Binding ResetFilterCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

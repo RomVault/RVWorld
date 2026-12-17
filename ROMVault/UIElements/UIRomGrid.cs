@@ -34,7 +34,7 @@ namespace ROMVault.UIElements
 
     public partial class UIRomGrid : UserControl
     {
-     
+
         private RvFile[] romGrid;
         private int romSortIndex = -1;
         private SortOrder romSortDir = SortOrder.None;
@@ -210,11 +210,12 @@ namespace ROMVault.UIElements
                     if (!showStatus)
                         showStatus = !string.IsNullOrWhiteSpace(tFile.Status);
 
-                    showFileModDate |=
-                        (tFile.FileModTimeStamp != 0) &&
-                        (tFile.FileModTimeStamp != long.MinValue) &&
-                        (tFile.FileModTimeStamp != Compress.StructuredZip.StructuredZip.TrrntzipDateTime) &&
-                        (tFile.FileModTimeStamp != Compress.StructuredZip.StructuredZip.TrrntzipDosDateTime);
+                    if (!showFileModDate)
+                        showFileModDate =
+                            (tFile.FileModTimeStamp != 0) &&
+                            (tFile.FileModTimeStamp != long.MinValue) &&
+                            (tFile.FileModTimeStamp != Compress.StructuredZip.StructuredZip.TrrntzipDateTime) &&
+                            (tFile.FileModTimeStamp != Compress.StructuredZip.StructuredZip.TrrntzipDosDateTime);
                 }
             }
             catch { }

@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+        mc:Ignorable="d"
+        Width="471" Height="172"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        x:Class="RomVaultAv.Views.AboutView"
+        x:DataType="vm:AboutViewModel"
+        Icon="/Assets/chip.ico"
+        Title="{Binding Title}">
+    <Design.DataContext>
+        <vm:AboutViewModel/>
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="HyperlinkButton">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Styles>
+
+    <Canvas>
+        <Image Canvas.Left="0" Canvas.Top="0" Stretch="None"
+               Source="avares://RomVaultAv/Assets/AboutBackground.png"/>
+
+        <TextBlock x:Name="lblVersion" Canvas.Left="12" Canvas.Top="115" Width="445"
+                   TextAlignment="Center" FontSize="12" FontWeight="Bold"
+                   Text="{Binding VersionText}"/>
+
+        <HyperlinkButton x:Name="lnkDonate" Canvas.Left="12" Canvas.Top="133"
+                         NavigateUri="{Binding DonateUri}" ToolTip.Tip="{x:Static vm:AboutViewModel.DonateUrl}">
+            <Image Width="142" Height="27" Stretch="None"
+                   Source="avares://RomVaultAv/Assets/btnDonate.png"/>
+        </HyperlinkButton>
+
+        <HyperlinkButton x:Name="lnkWebsite" Canvas.Left="279" Canvas.Top="142"
+                         NavigateUri="{Binding WebsiteUri}">
+            <TextBlock FontSize="13" FontWeight="Bold" TextDecorations="Underline"
+                       Text="{x:Static vm:AboutViewModel.WebsiteUrl}"/>
+        </HyperlinkButton>
+    </Canvas>
+</Window>

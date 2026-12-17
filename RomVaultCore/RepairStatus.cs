@@ -213,7 +213,22 @@ namespace RomVaultCore
             };
         }
 
-        public static void ReportStatusReset(RvFile tFile)
+        public static bool IsRepairStatusSet { get; private set; } = true;
+
+        public static void SetReportStatusAsSet()
+        {
+            IsRepairStatusSet = true;
+        }
+
+        public static void ReportStatusReset(bool isTreeClick = false)
+        {
+            if (isTreeClick && !IsRepairStatusSet)
+                return;
+            ReportStatusReset(DB.DirRoot);
+            IsRepairStatusSet = false;
+        }
+
+        private static void ReportStatusReset(RvFile tFile)
         {
             tFile.RepStatusReset();
             tFile.FileGroup = null;
@@ -330,7 +345,7 @@ namespace RomVaultCore
         public int CountMissing(bool includeMIA = false)
         {
             return _arrRepStatus[(int)RepStatus.Missing] +
-                   _arrRepStatus[(int)RepStatus.MissingNew]  +
+                   _arrRepStatus[(int)RepStatus.MissingNew] +
                    (includeMIA ? _arrRepStatus[(int)RepStatus.MissingMIA] : 0) +
                    _arrRepStatus[(int)RepStatus.DirCorrupt] +
                    _arrRepStatus[(int)RepStatus.Corrupt] +

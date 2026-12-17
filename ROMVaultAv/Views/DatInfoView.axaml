@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:DataType="vm:DatInfoViewModel"
+             x:Class="RomVaultAv.Views.DatInfoView"    >     
+    <Design.DataContext>
+        <vm:DatInfoViewModel/>
+    </Design.DataContext>
+    <Grid
+        ColumnDefinitions="100,*,100,*"
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto,10,Auto,Auto"
+        ColumnSpacing="6"
+        RowSpacing="-1">
+
+        <TextBlock Text="Name:" Grid.Column="0" Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="1" Grid.Row="0" Grid.ColumnSpan="3"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding Name}" Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="Description:" Grid.Column="0" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="3"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding Description}" Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+
+        <TextBlock Text="Category:" Grid.Column="0" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="1" Grid.Row="2"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding Category}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="Version:" Grid.Column="2" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="3" Grid.Row="2"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding Version}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="Author:" Grid.Column="0" Grid.Row="3" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="1" Grid.Row="3"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding Author}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="Date:" Grid.Column="2" Grid.Row="3" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="3" Grid.Row="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding Date}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="ROM Path:" Grid.Column="0" Grid.Row="4" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="1" Grid.Row="4" Grid.ColumnSpan="3"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding ROMPath}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+
+        <TextBlock Text="ROMS Got:" Grid.Column="0" Grid.Row="6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="1" Grid.Row="6"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding ROMsGot}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="ROMS Fixable:" Grid.Column="2" Grid.Row="6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="3" Grid.Row="6"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding ROMsFixable}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="ROMS Missing:" Grid.Column="0" Grid.Row="7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="1" Grid.Row="7"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding ROMsMissing}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+        <TextBlock Text="ROMS:" Grid.Column="2" Grid.Row="7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <Border Grid.Column="3" Grid.Row="7"  BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding ROMsTotal}"  Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        </Border>
+
+
+    </Grid>
+</UserControl>

@@ -19,7 +19,7 @@ namespace RomVaultCore.FindFix
             if (_thWrk != null && _thWrk.CancellationPending)
             {
                 _thWrk.Report(new bgwText("Cancelling"));
-                RepairStatus.ReportStatusReset(DB.DirRoot);
+                RepairStatus.ReportStatusReset();
                 _thWrk.Report(new bgwText("Cancelled"));
                 _thWrk.Finished = true;
                 _thWrk = null;
@@ -41,7 +41,7 @@ namespace RomVaultCore.FindFix
 
                 _thWrk.Report(new bgwText("Clearing DB Status"));
                 _thWrk.Report(_progressCounter++);
-                RepairStatus.ReportStatusReset(DB.DirRoot);
+                RepairStatus.ReportStatusReset();
 
                 if (checkCancel()) return;
 
@@ -131,6 +131,8 @@ namespace RomVaultCore.FindFix
                 _thWrk.Report(new bgwText("Finding Fixes"));
                 _thWrk.Report(_progressCounter++);
                 FindFixesListCheck.GroupListCheck(fileGroupsCRCSorted);
+
+                RepairStatus.SetReportStatusAsSet();
 
                 ClearPartial.checkGroups.Clear();
                 ClearPartial.CheckRemovePartial(DB.DirRoot.Child(0));

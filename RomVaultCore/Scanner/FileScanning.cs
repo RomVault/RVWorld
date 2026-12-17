@@ -45,7 +45,7 @@ namespace RomVaultCore.Scanner
 
 
                 _thWrk.Report(new bgwText("Clearing DB Status"));
-                RepairStatus.ReportStatusReset(DB.DirRoot);
+                RepairStatus.ReportStatusReset();
 
                 _thWrk.Report(new bgwText("Finding Dir's to Scan"));
                 //Next get a list of all the directories to be scanned

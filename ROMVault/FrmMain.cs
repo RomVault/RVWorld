@@ -156,7 +156,7 @@ namespace ROMVault
         #region TreeEvents
         private void DirTreeRvChecked(object sender, MouseEventArgs e)
         {
-            RepairStatus.ReportStatusReset(DB.DirRoot);
+            RepairStatus.ReportStatusReset(true);
             DatSetSelected(ctrRvTree.Selected);
         }
 
@@ -415,7 +415,7 @@ namespace ROMVault
                 if (DB.DirRoot.Child(i) == _clickedTree)
                 {
                     DB.DirRoot.ChildRemove(i);
-                    RepairStatus.ReportStatusReset(DB.DirRoot);
+                    RepairStatus.ReportStatusReset();
 
                     ctrRvTree.Setup(ref DB.DirRoot);
                     DatSetSelected(DB.DirRoot.Child(i - 1));
@@ -831,7 +831,7 @@ namespace ROMVault
 
             DB.DirRoot.ChildAdd(ts, DB.DirRoot.ChildCount);
 
-            RepairStatus.ReportStatusReset(DB.DirRoot);
+            RepairStatus.ReportStatusReset();
             ctrRvTree.Setup(ref DB.DirRoot);
             DatSetSelected(ts);
 
