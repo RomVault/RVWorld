@@ -646,17 +646,10 @@ namespace RomVaultCore.RvDB
 
             for (int i = 0; i < count; i++)
             {
-                bool isToSortRoot = baseDir && i > 0;
-                if (isToSortRoot)
+                if (baseDir && i > 0)
                     _datStatus = DatStatus.InToSort;
 
                 RvFile tChild = new RvFile(br, parentDirDats, this);
-                if (isToSortRoot)
-                {
-                    // Only ToSort roots store paths. Backslashes in child names can be literal on Unix.
-                    tChild.Name = Path.FixSlash(tChild.Name);
-                    tChild.FileName = Path.FixSlash(tChild.FileName);
-                }
                 _children?.Add(tChild);
             }
             if (baseDir)

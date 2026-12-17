@@ -15,8 +15,7 @@ DirectoryInfo temp = Directory.CreateTempSubdirectory();
 try
 {
     Environment.CurrentDirectory = temp.CreateSubdirectory("app").FullName;
-    const string path = "../mnt/share/ToSort";
-    Directory.CreateDirectory(path);
+    string path = temp.CreateSubdirectory("app-share/ToSort").FullName;
     File.WriteAllText(path + @"/literal\name.bin", "test");
 
     Settings.rvSettings = Settings.SetDefaults(out _);
@@ -28,15 +27,20 @@ try
     };
     DB.Read(worker);
     var window = new MainWindowViewModel();
-    window.AddToSort(Path.GetFullPath(path));
+    const string local = @"inbox/literal\folder";
+    window.AddToSort(Directory.CreateDirectory(local).FullName);
+    if (window.Tree.Children.Last().dTree.Name != local)
+        throw new Exception("Folders inside the working directory should remain portable.");
+
+    window.AddToSort(path);
     var row = window.Tree.Children.Last();
     if (row.dTree.Name != path || !row.DirectoryExists)
-        throw new Exception("Added ToSort path does not resolve from the working directory.");
+        throw new Exception("A sibling with a shared name prefix should keep its absolute path.");
 
     window.Tree.ToSortSetPrimaryCommand.Execute(row);
     var root = DB.GetToSortPrimary();
-    root.Name = @"..\mnt\share\ToSort";
-    root.FileName = @"..\mnt/share\ToSort";
+    root.Name = @"..\app-share\ToSort";
+    root.FileName = @"..\app-share/ToSort";
     DB.Write();
     DB.Read(worker);
     root = DB.GetToSortPrimary();
@@ -49,18 +53,15 @@ try
     if (errors.Count != 0 || root.ChildCount != 1)
         throw new Exception("Failed to scan the restored Primary directory.");
 
-    Directory.Move(path, path + ".offline");
-    worker.Start();
+    // Reload from a different working directory after the scan saved the repaired path.
+    Settings.rvSettings.CacheFile = Path.GetFullPath(Settings.rvSettings.CacheFile);
+    Environment.CurrentDirectory = temp.CreateSubdirectory("elsewhere").FullName;
     DB.Read(worker);
     root = DB.GetToSortPrimary();
-    if (errors.Count != 1 || root.ChildCount != 1 || root.Child(0).Name != @"literal\name.bin")
-        throw new Exception("Missing ToSort root should report an error and preserve cached names.");
-
-    Directory.CreateDirectory(path);
-    FileScanning.StartAt = root;
-    worker.Start();
-    if (errors.Count != 1 || root.ChildCount != 0)
-        throw new Exception("A reachable empty ToSort root should clear its cached entries.");
+    if (root.FullName != path || root.FullNameCase != path || root.Child(0).Name != @"literal\name.bin")
+        throw new Exception("The external path or a literal filename changed on reload.");
+    if (DB.DirRoot.Child(2).Name != local)
+        throw new Exception("A literal backslash in a local directory name was replaced.");
 
     Console.WriteLine("ToSort path checks passed.");
 }

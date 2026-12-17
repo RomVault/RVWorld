@@ -327,15 +327,13 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Adds <paramref name="selectedPath"/> relative to the scanner's working directory and saves the DB.
+    /// Adds <paramref name="selectedPath"/> as the last ToSort directory and saves the DB.
     /// </summary>
     public void AddToSort(string selectedPath)
     {
-        string relPath = Path.GetRelativePath(Environment.CurrentDirectory, selectedPath);
-
         RvFile ts = new RvFile(FileType.Dir)
         {
-            Name = relPath,
+            Name = RVIO.DirectoryPath.ForStorage(selectedPath),
             DatStatus = DatStatus.InToSort,
             Tree = new RvTreeRow()
         };

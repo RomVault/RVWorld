@@ -66,11 +66,6 @@ namespace RomVaultCore.Scanner
                         lstDir[i].GotStatus = GotStatus.Got;
                         CheckADir(lstDir[i], null);
                     }
-                    else if (lstDir[i].IsInToSort && lstDir[i].ChildCount > 0)
-                    {
-                        // The share may be temporarily offline.
-                        _thWrk.Report(new bgwShowError(lDir, "ToSort directory unavailable. Kept cached files."));
-                    }
                     else
                     {
                         lstDir[i].MarkAsMissing();
