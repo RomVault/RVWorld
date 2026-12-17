@@ -15,7 +15,7 @@ public partial class LeftButtonsView : UserControl
 
         // Button only reports left clicks (without modifier info) via Command, so read the
         // raw release instead. handledEventsToo because Button marks left clicks as handled.
-        foreach (Button button in new[] { bUpdate, bScan, bFindFix, bFix, bReport })
+        foreach (Button button in new[] { bUpdate, bScan, bFindFix, bFix, bReport, bDefault1, bDefault2, bDefault3, bDefault4 })
         {
             button.AddHandler(PointerReleasedEvent, Button_PointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
         }
@@ -58,6 +58,19 @@ public partial class LeftButtonsView : UserControl
         // Only count it if the pointer was released over the button.
         if (!new Rect(button.Bounds.Size).Contains(e.GetPosition(button)))
         {
+            return;
+        }
+
+        int preset = button == bDefault1 ? 1 : button == bDefault2 ? 2 :
+            button == bDefault3 ? 3 : button == bDefault4 ? 4 : 0;
+        if (preset != 0)
+        {
+            var presetClick = new TreePresetClickInfo(preset, isRight);
+            if (vm.TreePresetCommand.CanExecute(presetClick))
+            {
+                vm.TreePresetCommand.Execute(presetClick);
+                e.Handled = true;
+            }
             return;
         }
 

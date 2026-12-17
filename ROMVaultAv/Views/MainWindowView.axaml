@@ -61,7 +61,7 @@
         <Grid RowDefinitions="160,*" ColumnSpacing="6" RowSpacing="6">
 
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="100"/>
+                <ColumnDefinition Width="80"/>
                 <ColumnDefinition Width="400" MinWidth="300"/>
                 <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="*" MinWidth="100"/>

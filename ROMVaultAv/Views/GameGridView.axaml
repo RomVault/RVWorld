@@ -23,15 +23,6 @@
               RowHeight="18"
               ColumnHeaderHeight="25"
               Margin="0,0,0,0">
-        <DataGrid.ContextMenu>
-            <ContextMenu Opening="ContextMenu_Opening">
-                <MenuItem Header="Scan1" Command="{Binding ScanCommand}" CommandParameter="1"/>
-                <MenuItem Header="Scan2" Command="{Binding ScanCommand}" CommandParameter="2"/>
-                <MenuItem Header="Scan3" Command="{Binding ScanCommand}" CommandParameter="3"/>
-                <Separator/>
-                <MenuItem Header="Open Dir" Command="{Binding OpenDirCommand}"/>
-            </ContextMenu>
-        </DataGrid.ContextMenu>
         <DataGrid.Styles>
             <Style Selector="DataGridRow">
                 <Setter Property="Background" Value="{Binding BgBrush}"/>

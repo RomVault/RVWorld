@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DATReader.DatStore;
 using DATReader.DatWriter;
+using RomVaultAv.Views;
 using RomVaultCore;
 using RomVaultCore.FindFix;
 using RomVaultCore.FixFile;
@@ -11,7 +12,6 @@ using RomVaultCore.ReadDat;
 using RomVaultCore.RvDB;
 using RomVaultCore.Scanner;
 using RomVaultCore.Utils;
-using RomVaultAv.Views;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -75,6 +75,7 @@ public partial class MainWindowViewModel : ViewModelBase
         LeftButtons.FindFixesClicked += OnFindFixesClicked;
         LeftButtons.FixFilesClicked += OnFixFilesClicked;
         LeftButtons.ReportClicked += async (sender, e) => await MakeFixDat(DB.DirRoot.Child(0), !e.IsRightClick);
+        LeftButtons.TreePresetClicked += OnTreePresetClicked;
 
         Tree.RowSelected += OnTreeRowSelected;
         Tree.RowChecked += OnTreeRowChecked;
@@ -182,6 +183,19 @@ public partial class MainWindowViewModel : ViewModelBase
             DatUpdate.InvalidateAllDATs(DB.DirRoot.Child(0), @"DatRoot\");
         }
         UpdateDats();
+    }
+
+    private void OnTreePresetClicked(object? sender, TreePresetClickInfo e)
+    {
+        var store = new DatTreeStatusStore();
+        if (e.IsRightClick)
+        {
+            store.write(e.Index);
+            return;
+        }
+
+        store.read(e.Index);
+        Tree.RefreshTreeSettings();
     }
 
     private void OnScanRomsClicked(object? sender, ButtonClickInfo e)
@@ -507,6 +521,11 @@ public partial class MainWindowViewModel : ViewModelBase
             GameGrid.Set(cf);
     }
 
+
+
+    List<RvFile> parents = new List<RvFile>();
+    RvFile? selected = null;
+
     public void UpdateDats()
     {
         Window? owner = MainWindow;
@@ -514,10 +533,10 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
 
         // incase the selected tree item(DAT) is removed from the tree in the updated we need to build a parent list and traverse up it until we find a parent item still in the tree.
+        parents = new List<RvFile>();
 
         // build a list of the selected item in the Tree view and all the items up the parent list from there back to the root.
-        RvFile? selected = Tree.SelectedNode?.dTree;
-        List<RvFile> parents = new List<RvFile>();
+        selected = Tree.SelectedNode?.dTree;
         while (selected != null)
         {
             parents.Add(selected);
@@ -525,9 +544,13 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         // update the dats (modal, so like FrmMain this does not use Start/Finish)
-        Views.ProgressWindow window = new Views.ProgressWindow("Scanning Dats", DatUpdate.UpdateDat, () => { }, true);
+        ProgressWindow window = new ProgressWindow("Scanning Dats", DatUpdate.UpdateDat, UpdateFinished, true);
         window.ShowDialog(owner);
 
+    }
+
+    private void UpdateFinished()
+    {
         // rebuild the tree
         Tree.Setup(DB.DirRoot);
 
@@ -548,7 +571,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// The most recent scan window; check Cancelled after it closes (e.g. when chaining scan, find fixes and fix).
     /// </summary>
-    public Views.ProgressWindow? ScanRomsWindow { get; private set; }
+    public ProgressWindow? ScanRomsWindow { get; private set; }
 
     public void ScanRoms(EScanLevel sd, RvFile? StartAt = null, EventHandler? onClosed = null)
     {
@@ -565,11 +588,11 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// The most recent find fixes window; check Cancelled after it closes.
     /// </summary>
-    public Views.ProgressWindow? FindFixesWindow { get; private set; }
+    public ProgressWindow? FindFixesWindow { get; private set; }
 
     public void FindFixes(bool showLog = false, EventHandler? onClosed = null)
     {
-        FindFixesWindow = new Views.ProgressWindow("Finding Fixes", RomVaultCore.FindFix.FindFixes.ScanFiles, Finish, false, showLog);
+        FindFixesWindow = new ProgressWindow("Finding Fixes", RomVaultCore.FindFix.FindFixes.ScanFiles, Finish, false, showLog);
         if (onClosed is not null)
             FindFixesWindow.Closed += onClosed;
         Start();
@@ -579,11 +602,11 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// The most recent fix files window.
     /// </summary>
-    public Views.ProgressWindowFix? FixFilesWindow { get; private set; }
+    public ProgressWindowFix? FixFilesWindow { get; private set; }
 
     public void FixFiles(bool closeOnExit = false, EventHandler? onClosed = null)
     {
-        FixFilesWindow = new Views.ProgressWindowFix(Fix.PerformFixes, Finish, closeOnExit);
+        FixFilesWindow = new ProgressWindowFix(Fix.PerformFixes, Finish, closeOnExit);
         if (onClosed is not null)
             FixFilesWindow.Closed += onClosed;
         Start();

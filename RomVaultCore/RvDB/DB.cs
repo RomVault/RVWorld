@@ -161,6 +161,7 @@ namespace RomVaultCore.RvDB
                         }
                     }
                     DirRoot = new RvFile(br);
+
                     // Only ToSort roots store filesystem paths. Child names can contain literal backslashes.
                     for (int i = 1; i < DirRoot.ChildCount; i++)
                     {
