@@ -7,9 +7,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using FileScanner;
 using RomVaultCore.RvDB;
-using Directory = RVIO.Directory;
 
 namespace RomVaultCore.Scanner
 {
@@ -59,17 +59,13 @@ namespace RomVaultCore.Scanner
                 for (int i = 0; i < lstDir.Count; i++)
                 {
                     _thWrk.Report(i + 1);
-                    _thWrk.Report(new bgwText("Scanning Dir : " + lstDir[i].FullName));
-                    string lDir = lstDir[i].FullName;
-                    if (Directory.Exists(lDir))
-                    {
-                        lstDir[i].GotStatus = GotStatus.Got;
-                        CheckADir(lstDir[i], null);
-                    }
+                    RvFile dir = lstDir[i];
+                    _thWrk.Report(new bgwText("Scanning Dir : " + dir.FullName));
+                    // Uncollected DAT folders are often absent. A ToSort root may be an offline share.
+                    if (!dir.IsInToSort && !RVIO.Directory.Exists(dir.FullName))
+                        dir.MarkAsMissing();
                     else
-                    {
-                        lstDir[i].MarkAsMissing();
-                    }
+                        CheckADir(dir, null);
 
                     if (_thWrk.CancellationPending || _fileErrorAbort)
                     {
@@ -148,7 +144,7 @@ namespace RomVaultCore.Scanner
         /// 3: NewFileFound: called after a new unmatched DIR is found.
         /// </summary>
         /// <param name="dbDir"></param>
-        /// <param name="report"></param>
+        /// <param name="checkIndex">Null for a selected tree directory.</param>
         private static void CheckADir(RvFile dbDir, int? checkIndex)
         {
             if (dbDir.FileType != FileType.Dir)
@@ -170,25 +166,25 @@ namespace RomVaultCore.Scanner
                 _thWrk?.Report(new bgwValue2((int)checkIndex));
             _thWrk?.Report(new bgwText2(dbDir.FullName));
 
-            // this is a ScannedItem structure to store the data about the actual directory/files we are scanning
-            // we will first populate this variable with the real file data from the directory, and then compare it
-            // with the data in dbDir.
-            ScannedFile fileDir = Populate.FromADir(dbDir, EScanLevel, _thWrk, checkIndex, ref _fileErrorAbort);
-
-            if (fileDir == null)
+            ScannedFile fileDir;
+            try
             {
-                ReportError.SendAndShow("Unknown Reading File Type in Dir Scanner");
+                fileDir = Populate.FromADir(dbDir, EScanLevel, _thWrk, checkIndex, ref _fileErrorAbort);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                _thWrk.Report(new bgwShowError(dbDir.FullNameCase, "Directory scan skipped. Kept cached entries. " + ex.Message));
                 return;
             }
 
             _thWrk.Report(new bgwSetRange2(fileDir.Count));
             _thWrk.Report(new bgwRange2Visible(true));
 
-            if (_thWrk.CancellationPending)
-            {
+            if (_thWrk.CancellationPending || _fileErrorAbort)
                 return;
-            }
 
+            if (checkIndex == null)
+                dbDir.GotStatus = GotStatus.Got;
             fileDir.Sort();
 
             // now we scan down the dbDir and the fileDir, comparing them.

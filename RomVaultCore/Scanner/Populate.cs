@@ -13,9 +13,7 @@ using Compress;
 using FileScanner;
 using RomVaultCore.RvDB;
 using RomVaultCore.Utils;
-using DirectoryInfo = RVIO.DirectoryInfo;
 using File = RVIO.File;
-using FileInfo = RVIO.FileInfo;
 using Path = RVIO.Path;
 
 namespace RomVaultCore.Scanner
@@ -77,22 +75,9 @@ namespace RomVaultCore.Scanner
 
             thWrk.Report(new bgwText("Scanning Dir : " + fullName));
 
-            DirectoryInfo oDir = new DirectoryInfo(fullNameCase);
-            DirectoryInfo[] oDirs = oDir.GetDirectories();
-            FileInfo[] oFiles = oDir.GetFiles();
-
-            // add all the subdirectories into scanDir 
-            foreach (DirectoryInfo dir in oDirs)
-            {
-                ScannedFile tDir = new ScannedFile(FileType.Dir)
-                {
-                    Name = dir.Name,
-                    FileModTimeStamp = dir.LastWriteTime,
-                    GotStatus = GotStatus.Got
-                };
-                fileDir.Add(tDir);
-            }
-
+            // The scanner needs a complete listing. RVIO's best-effort helpers skip unreadable entries.
+            DirectoryInfo directory = new DirectoryInfo(RVIO.NameFix.AddLongPathPrefix(fullNameCase));
+            FileSystemInfo[] entries = directory.GetFileSystemInfos();
 
             DatRule datRule = ReadDat.DatReader.FindDatRule(dbDir.DatTreeFullName + "\\");
             List<Regex> regexList = (datRule != null && datRule.IgnoreFilesRegex != null && datRule.IgnoreFilesScanRegex.Count > 0)
@@ -101,9 +86,20 @@ namespace RomVaultCore.Scanner
 
             bool isFileOnly = IsFileOnly.isFileOnly(dbDir);
 
-            // add all the files into scanDir
-            foreach (FileInfo oFile in oFiles)
+            foreach (FileSystemInfo entry in entries)
             {
+                if (entry is DirectoryInfo dir)
+                {
+                    fileDir.Add(new ScannedFile(FileType.Dir)
+                    {
+                        Name = dir.Name,
+                        FileModTimeStamp = dir.LastWriteTimeUtc.Ticks,
+                        GotStatus = GotStatus.Got
+                    });
+                    continue;
+                }
+
+                FileInfo oFile = (FileInfo)entry;
                 string fName = oFile.Name;
                 if (fName.StartsWith("__RomVault.") && fName.EndsWith(".tmp"))
                 {
@@ -141,7 +137,7 @@ namespace RomVaultCore.Scanner
                 {
                     Name = oFile.Name,
                     Size = (ulong)oFile.Length,
-                    FileModTimeStamp = oFile.LastWriteTime,
+                    FileModTimeStamp = oFile.LastWriteTimeUtc.Ticks,
                     GotStatus = GotStatus.Got
                 };
                 tFile.FileStatusSet(FileStatus.SizeVerified);
