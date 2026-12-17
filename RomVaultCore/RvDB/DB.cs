@@ -166,7 +166,6 @@ namespace RomVaultCore.RvDB
                     {
                         RvFile root = DirRoot.Child(i);
                         root.Name = RVIO.DirectoryPath.FromCache(root.Name);
-                        root.FileName = RVIO.DirectoryPath.FromCache(root.FileName);
                     }
 
                     if ((DBVersion.VersionNow == 2 || DBVersion.VersionNow == 3) && Settings.rvSettings.CacheFile.Contains("3_2.Cache"))
