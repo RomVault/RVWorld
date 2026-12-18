@@ -133,7 +133,6 @@ namespace RomVaultCore.RvDB
             if (!IsDirectory)
                 return;
 
-            _dirDats = new List<RvDat>(); // DAT's stored in this dir in DatRoot
             _children = new List<RvFile>(); // children items of this dir
             DirStatus = new ReportStatus(); // Counts the status of all children for reporting in the UI
         }

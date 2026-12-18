@@ -121,7 +121,6 @@ namespace RomVaultCore.RvDB
             if (!IsDirectory)
                 return;
 
-            _dirDats = new List<RvDat>(); // DAT's stored in this dir in DatRoot
             _children = new List<RvFile>(); // children items of this dir
             DirStatus = new ReportStatus(); // Counts the status of all children for reporting in the UI
         }
@@ -519,7 +518,6 @@ namespace RomVaultCore.RvDB
 
             if (IsDirectory)
             {
-                _dirDats = new List<RvDat>(); // DAT's stored in this dir in DatRoot
                 _children = new List<RvFile>(); // children items of this dir
                 DirStatus = new ReportStatus(); // Counts the status of all children for reporting in the UI
             }
@@ -610,12 +608,13 @@ namespace RomVaultCore.RvDB
             }
 
             int count = (fFlags & FileFlags.HasDirDat) > 0 ? br.ReadInt32() : 0;
-            _dirDats?.Clear();
+            if (count > 0)
+                _dirDats = new List<RvDat>(Math.Min(count, 65536));
             int progress = -1;
             for (int i = 0; i < count; i++)
             {
                 RvDat dat = new RvDat(br) { DatIndex = i };
-                _dirDats?.Add(dat);
+                _dirDats.Add(dat);
 
                 string datname = TreeFullName + @"\" + dat.GetData(RvDat.DatData.DatName);
                 if (datname.Length >= 9 && datname.Substring(0, 9) == @"RomVault\")
@@ -638,7 +637,9 @@ namespace RomVaultCore.RvDB
             }
 
             count = (fFlags & FileFlags.HasChildren) > 0 ? br.ReadInt32() : 0;
-            _children?.Clear();
+            if (count > 0 && _children != null)
+                // Bound the initial allocation in case the cached child count is corrupt.
+                _children.Capacity = Math.Min(count, 65536);
 
             // 2024/08/03 - any item in ToSort should have a datStatus of InToSort
             // So force all root ToSort items to be InToSort, and then all there child items will now 
@@ -790,7 +791,7 @@ namespace RomVaultCore.RvDB
         /****************** RvDir ***********************/
         public bool IsDirectory => FileType == FileType.Dir || FileType == FileType.Zip || FileType == FileType.SevenZip;
 
-        public int DirDatCount => _dirDats.Count;
+        public int DirDatCount => CountDats();
         public int ChildCount => _children?.Count ?? 0;
 
 

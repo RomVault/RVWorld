@@ -14,7 +14,7 @@ namespace RomVaultCore.RvDB
     public partial class RvFile
     {
 
-        private readonly List<RvDat> _dirDats; // DAT's stored in this dir in DatRoot
+        private List<RvDat> _dirDats; // DAT's stored in this dir in DatRoot
 
 
         public int CountDats()
@@ -31,6 +31,8 @@ namespace RomVaultCore.RvDB
 
         public void DirDatAdd(RvDat dat)
         {
+            if (_dirDats == null)
+                _dirDats = new List<RvDat>();
             BinarySearch.ListSearch(_dirDats, dat, DBHelper.DatCompare, out int index);
             _dirDats.Insert(index, dat);
         }
@@ -166,7 +168,7 @@ namespace RomVaultCore.RvDB
                     if (Parent?.Tree != null && Game == null && Tree == null)
                         Tree = new RvTreeRow();
 
-                    if (_dirDats.Count > 0)
+                    if (CountDats() > 0)
                         ReportError.SendAndShow("Setting Dir with a dat list");
 
                     break;
