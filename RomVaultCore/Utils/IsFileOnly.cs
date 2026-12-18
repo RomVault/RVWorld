@@ -12,7 +12,7 @@ namespace RomVaultCore.Utils
 
             string datPath = inFile.DatTreeFullName;
             if (!inFile.IsFile)
-                datPath += "\\";
+                datPath += RVIO.Path.DirSeparatorChar;
 
             DatRule datRule = ReadDat.DatReader.FindDatRule(datPath);
 

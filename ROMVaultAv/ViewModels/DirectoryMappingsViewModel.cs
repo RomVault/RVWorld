@@ -107,7 +107,7 @@ public partial class DirectoryMappingsViewModel : ViewModelBase
             {
                 rowColor = Dim(CGreen);
             }
-            else if (key.Length > ruleKey.Length && key.StartsWith(ruleKey + "\\", StringComparison.Ordinal))
+            else if (key.Length > ruleKey.Length && key.StartsWith(ruleKey + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal))
             {
                 rowColor = Dim(CYellow);
             }

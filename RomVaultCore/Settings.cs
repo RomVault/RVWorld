@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using System.Xml.Serialization;
@@ -175,14 +176,14 @@ namespace RomVaultCore
             if (ret.IgnoreFiles == null)
                 ret.IgnoreFiles = new List<string>();
 
-            // fix old DatRules by adding a dir separator on the end of the dirpaths
+            // Keys saved on another OS (e.g. Windows '\') never match this OS's tree paths, so convert them.
+            // Converted keys are ordered first (OrderBy is stable) so the dedupe below keeps the original rule.
+            char sep = Path.DirectorySeparatorChar;
+            char otherSep = sep == '\\' ? '/' : '\\';
+            ret.DatRules = ret.DatRules.OrderBy(r => r.DirKey.IndexOf(otherSep) < 0).ToList();
             foreach (DatRule r in ret.DatRules)
-            {
-                string lastchar = r.DirKey.Substring(r.DirKey.Length - 1);
-                if (lastchar == "\\")
-                    r.DirKey = r.DirKey.Substring(0, r.DirKey.Length - 1);
-            }
-            ret.DatRules.Sort();
+                r.DirKey = r.DirKey.Replace(otherSep, sep).TrimEnd(sep);
+            ret.DatRules = ret.DatRules.OrderBy(r => r.DirKey, StringComparer.Ordinal).ToList();
 
             string repeatDatRules = "";
             for (int i = 0; i < ret.DatRules.Count - 1; i++)
@@ -210,7 +211,10 @@ namespace RomVaultCore
                     dr.DirPath = null;
                 }
             }
-            ret.DirMappings.Sort();
+            ret.DirMappings = ret.DirMappings.OrderBy(m => m.DirKey.IndexOf(otherSep) < 0).ToList();
+            foreach (DirMapping m in ret.DirMappings)
+                m.DirKey = m.DirKey.Replace(otherSep, sep).TrimEnd(sep);
+            ret.DirMappings = ret.DirMappings.OrderBy(m => m.DirKey, StringComparer.Ordinal).ToList();
 
             string repeatDirMappings = "";
             for (int i = 0; i < ret.DirMappings.Count - 1; i++)

@@ -357,7 +357,7 @@ public partial class DirectorySettingsViewModel : ViewModelBase
             {
                 rowColor = Dim(CGreen);
             }
-            else if (t.DirKey.Length > _rule.DirKey.Length && t.DirKey.StartsWith(_rule.DirKey + "\\", StringComparison.Ordinal))
+            else if (t.DirKey.Length > _rule.DirKey.Length && t.DirKey.StartsWith(_rule.DirKey + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal))
             {
                 rowColor = Dim(CYellow);
             }
