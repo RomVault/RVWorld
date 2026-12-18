@@ -7,11 +7,13 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Security.Cryptography;
 using Compress;
 using Compress.SevenZip;
 using Compress.StructuredZip;
 using Compress.Support.Compression.Deflate;
 using Compress.Support.Compression.LZMA;
+using Compress.Support.Utils;
 using Compress.ThreadReaders;
 using Compress.ZipFile;
 using DATReader.Utils;
@@ -45,6 +47,7 @@ namespace RomVaultCore.FixFile.Utils
 
     public static partial class FixFileUtils
     {
+        private const int SmallBufferSize = 64 * 1024;
         private const int BufferSize = 32 * 1024 * 1024;
         private static byte[] _buffer;
 
@@ -98,11 +101,6 @@ namespace RomVaultCore.FixFile.Utils
             ReturnCode retC;
             error = "";
 
-            if (_buffer == null)
-            {
-                _buffer = new byte[BufferSize];
-            }
-
             // trusting that this logic is correct, as it is now not double checked anywhere else.
             bool rawCopy = fixStyle == FixStyle.RawCopy;
 
@@ -153,7 +151,12 @@ namespace RomVaultCore.FixFile.Utils
                 #region Do Data Tranfer
 
 
-                if (!rawCopy)
+                int bufferSize = streamSize <= SmallBufferSize ? SmallBufferSize : BufferSize;
+                if (_buffer == null || _buffer.Length < bufferSize)
+                    _buffer = new byte[bufferSize];
+
+                bool hashInline = !rawCopy && streamSize <= SmallBufferSize && zipFileOut == null;
+                if (!rawCopy && !hashInline)
                 {
                     tcrc32 = new ThreadCRC();
                     if (Settings.rvSettings.FixLevel != EFixLevel.Level1)
@@ -171,11 +174,18 @@ namespace RomVaultCore.FixFile.Utils
 
                     try
                     {
-                        readStream.Read(_buffer, 0, sizenow);
+                        int read = readStream.Read(_buffer, 0, sizenow);
+                        while (hashInline && read < sizenow)
+                        {
+                            int next = readStream.Read(_buffer, read, sizenow - read);
+                            if (next == 0)
+                                throw new EndOfStreamException();
+                            read += next;
+                        }
                     }
                     catch (Exception ex)
                     {
-                        if (ex is ZlibException || ex is DataErrorException)
+                        if (ex is ZlibException || ex is DataErrorException || (hashInline && ex is EndOfStreamException))
                         {
                             if ((fileIn.FileType == FileType.FileZip || fileIn.FileType == FileType.FileSevenZip) && zipFileIn != null)
                             {
@@ -272,7 +282,20 @@ namespace RomVaultCore.FixFile.Utils
                 #region Collect Checksums
 
                 // if we did a full copy then we just calculated all the checksums while doing the copy
-                if (!rawCopy)
+                if (hashInline)
+                {
+                    // The entire file is still in the copy buffer after a single loose-file write.
+                    int length = (int)streamSize;
+                    bCRC = CRC.CalculateDigestB(_buffer, 0, (uint)length);
+                    if (Settings.rvSettings.FixLevel != EFixLevel.Level1)
+                    {
+                        using (var md5 = MD5.Create())
+                            bMD5 = md5.ComputeHash(_buffer, 0, length);
+                        using (var sha1 = SHA1.Create())
+                            bSHA1 = sha1.ComputeHash(_buffer, 0, length);
+                    }
+                }
+                else if (!rawCopy)
                 {
                     tcrc32.Finish();
                     tmd5?.Finish();
@@ -615,7 +638,8 @@ namespace RomVaultCore.FixFile.Utils
                     error = "Rescan needed, File Changed :" + filenameOut;
                     return ReturnCode.RescanNeeded;
                 }
-                int errorCode = FileStream.OpenFileWrite(filenameOut, FileStream.BufSizeMax, out writeStream);
+                int bufferSize = fileIn.Size <= SmallBufferSize ? 1 : FileStream.BufSizeMax;
+                int errorCode = FileStream.OpenFileWrite(filenameOut, bufferSize, out writeStream);
                 if (errorCode != 0)
                 {
                     error = new Win32Exception(errorCode).Message + ". " + filenameOut;
