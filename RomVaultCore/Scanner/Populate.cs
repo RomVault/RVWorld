@@ -94,7 +94,7 @@ namespace RomVaultCore.Scanner
             }
 
 
-            DatRule datRule = ReadDat.DatReader.FindDatRule(dbDir.DatTreeFullName + "\\");
+            DatRule datRule = ReadDat.DatReader.FindDatRule(dbDir.DatTreeFullName + Path.DirSeparatorChar);
             List<Regex> regexList = (datRule != null && datRule.IgnoreFilesRegex != null && datRule.IgnoreFilesScanRegex.Count > 0)
                 ? datRule.IgnoreFilesScanRegex
                 : Settings.rvSettings.IgnoreFilesScanRegex;

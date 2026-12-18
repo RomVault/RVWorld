@@ -300,14 +300,14 @@ public partial class MainWindowViewModel : ViewModelBase
         DatSetSelected(Tree.SelectedNode?.dTree);
     }
 
-    private void ShowDirectorySettings(string location, bool singleRuleMode)
+    private async void ShowDirectorySettings(string location, bool singleRuleMode)
     {
         Window? owner = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (owner is null)
             return;
 
         Views.DirectorySettingsView view = new Views.DirectorySettingsView(location, singleRuleMode);
-        view.ShowDialog(owner);
+        await view.ShowDialog(owner);
 
         // Changed rules alter how DATs are read, so re-read them.
         if (view.ViewModel?.ChangesMade == true)
