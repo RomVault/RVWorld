@@ -43,6 +43,8 @@ public partial class RVTreeViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(ToSortSetCacheCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToSortSetFileOnlyCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToSortClearFileOnlyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(VolumeMarkerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ForgetStorageCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToSortRemoveCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToSortMoveUpCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToSortMoveDownCommand))]
@@ -92,6 +94,7 @@ public partial class RVTreeViewModel : ViewModelBase
     /// Raised when "Open Directory" is chosen from a row's context menu.
     /// </summary>
     public event EventHandler<RVTreeRowViewModel>? OpenDirectoryRequested;
+    public event EventHandler<RVTreeRowViewModel>? VolumeMarkerRequested;
 
     /// <summary>
     /// Raised when "Save fix DATs" is chosen from a row's context menu.
@@ -223,6 +226,25 @@ public partial class RVTreeViewModel : ViewModelBase
         node.dTree.ToSortStatusClear(RvFile.ToSortDirType.ToSortFileOnly);
         Setup(DB.DirRoot, true);
         DB.Write();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private void VolumeMarker(RVTreeRowViewModel? node) => Raise(VolumeMarkerRequested, node);
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private async Task ForgetStorage(RVTreeRowViewModel? node)
+    {
+        if (node is null)
+            return;
+        try
+        {
+            ToSortStorage.Remove(node.dTree.FullName);
+            node.RefreshMenuState();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+        {
+            await ShowMessage(ex.Message, "Cannot forget storage identity");
+        }
     }
 
     [RelayCommand(CanExecute = nameof(IsIdle))]

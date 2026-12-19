@@ -95,6 +95,8 @@ public partial class RVTreeRowViewModel : ViewModelBase
     public bool ShowToSortSetCache => IsToSort && !(IsCache || IsFileOnly);
     public bool ShowToSortSetFileOnly => IsToSort && !(IsFileOnly || IsPrimary || IsCache);
     public bool ShowToSortClearFileOnly => IsFileOnly;
+    public bool CanEnableMarker => IsToSort && ToSortStorage.Find(dTree.FullName)?.MarkerPath == null;
+    public bool HasStorageIdentity => IsToSort && ToSortStorage.Find(dTree.FullName) != null;
     public bool CanToSortRemove => IsToSort && !(IsPrimary || IsCache);
 
     /// <summary>Position in DB.DirRoot (0 is RomVault, 1+ are ToSort directories), or -1 for rows below the root.</summary>
@@ -126,6 +128,8 @@ public partial class RVTreeRowViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowToSortSetCache));
         OnPropertyChanged(nameof(ShowToSortSetFileOnly));
         OnPropertyChanged(nameof(ShowToSortClearFileOnly));
+        OnPropertyChanged(nameof(CanEnableMarker));
+        OnPropertyChanged(nameof(HasStorageIdentity));
         OnPropertyChanged(nameof(CanToSortRemove));
         OnPropertyChanged(nameof(CanToSortMoveUp));
         OnPropertyChanged(nameof(CanToSortMoveDown));
