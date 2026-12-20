@@ -24,6 +24,9 @@ internal static class Command
                 case ["checkout", var manifest, var mount, var destination]:
                     Snapshot.ReadPublished(manifest, mount).Restore(mount, destination, checkout: true);
                     break;
+                case ["mount", var manifest, var target, .. var options] when options is [] or ["--gid", _]:
+                    Mount.Run(manifest, target, options.Length == 0 ? null : options[1]);
+                    break;
                 case ["verify", var manifest, var mount]:
                     Snapshot.Read(manifest).Verify(manifest, mount);
                     break;
@@ -36,6 +39,7 @@ internal static class Command
                 default:
                     Console.WriteLine("RomVaultCmd nkds pack    <tree> <existing-datastore-directory> [<base.json> <mount>]");
                     Console.WriteLine("RomVaultCmd nkds checkout <verified.json> <mount> <new-directory>");
+                    Console.WriteLine("RomVaultCmd nkds mount   <verified.json> <empty-directory> [--gid <group-id>]");
                     Console.WriteLine("RomVaultCmd nkds verify  <manifest> <mount>");
                     Console.WriteLine("RomVaultCmd nkds restore <manifest> <mount> <new-directory> [<relative-path>]");
                     return args is [] or ["help"] ? 0 : 2;
