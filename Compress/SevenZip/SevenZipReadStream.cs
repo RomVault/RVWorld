@@ -143,13 +143,12 @@ namespace Compress.SevenZip
                 {
                     ulong packedStreamIndex = (ulong)i + folder.PackedStreamIndexBase;
 
-                    // create and open the source file stream if needed
-                    if (_header.StreamsInfo.PackedStreams[packedStreamIndex].PackedStream == null)
+                    PackedStreamInfo info = _header.StreamsInfo.PackedStreams[packedStreamIndex];
+                    if (info.PackedStream == null)
                     {
-                        _header.StreamsInfo.PackedStreams[packedStreamIndex].PackedStream = CloneStream(_zipFs);
+                        info.PackedStream = CloneStream(_zipFs, info.PackedSize);
                     }
-                    _header.StreamsInfo.PackedStreams[packedStreamIndex].PackedStream.Seek(
-                        _signatureHeader.BaseOffset + (long)_header.StreamsInfo.PackedStreams[packedStreamIndex].StreamPosition, SeekOrigin.Begin);
+                    info.PackedStream.Seek(_signatureHeader.BaseOffset + (long)info.StreamPosition, SeekOrigin.Begin);
 
 
                     allInputStreams[(int)folder.PackedStreamIndices[i]].InStreamSource = InStreamSource.FileStream;
@@ -290,12 +289,13 @@ namespace Compress.SevenZip
 
         }
 
-        private Stream CloneStream(Stream s)
+        private Stream CloneStream(Stream s, ulong packedSize)
         {
             switch (s)
             {
                 case System.IO.FileStream _:
-                    int errorCode = FileStream.OpenFileRead(ZipFilename, FileStream.BufSizeMax, out Stream streamOut);
+                    int bufferSize = (int)Math.Min((ulong)FileStream.BufSizeMax, Math.Max(1UL, packedSize));
+                    int errorCode = FileStream.OpenFileRead(ZipFilename, bufferSize, out Stream streamOut);
                     return errorCode != 0 ? null : streamOut;
 
                 case MemoryStream memStream:
