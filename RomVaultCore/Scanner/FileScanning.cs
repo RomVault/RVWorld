@@ -198,6 +198,8 @@ namespace RomVaultCore.Scanner
             // we also recurse into any sub directories.
             int dbIndex = 0;
             int fileIndex = 0;
+            List<RvFile> dbs = new List<RvFile>();
+            List<ScannedFile> files = new List<ScannedFile>();
 
 
             while (true)
@@ -239,8 +241,8 @@ namespace RomVaultCore.Scanner
                         }
 
                         //Complete MultiName Compare
-                        List<RvFile> dbs = new List<RvFile>();
-                        List<ScannedFile> files = new List<ScannedFile>();
+                        dbs.Clear();
+                        files.Clear();
                         int dbsCount = 1;
                         int filesCount = 1;
 
