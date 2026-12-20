@@ -12,9 +12,11 @@ using RomVaultCore.ReadDat;
 using RomVaultCore.RvDB;
 using RomVaultCore.Scanner;
 using RomVaultCore.Utils;
+using RVNkds;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -67,6 +69,7 @@ public partial class MainWindowViewModel : ViewModelBase
         TopMenu.ShowDirectoryMappingsRequested += (sender, e) => ShowDirectoryMappings("RomVault", false);
         TopMenu.ShowIconKeyRequested += (sender, e) => ShowIconKey();
         TopMenu.ShowSettingsRequested += OnShowSettingsRequested;
+        TopMenu.NkdsSnapshotsRequested += OnNkdsSnapshotsRequested;
         TopMenu.AddToSortRequested += OnAddToSortRequested;
         TopMenu.AboutRequested += async (sender, e) => { if (MainWindow is { } w) await new Views.AboutView().ShowDialog(w); };
 
@@ -253,6 +256,50 @@ public partial class MainWindowViewModel : ViewModelBase
         GameGrid.Set(e.dTree);
     }
 
+
+    internal NkdsViewModel? Nkds { get; private set; }
+
+    // Check on the worker thread. A stale FUSE mount can block on network I/O.
+    private static WorkerStart CheckWorkingCopies(WorkerStart start) => worker =>
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            try
+            {
+                Workspace.Load(Workspace.ProfilePath)?.CheckMappings(Settings.rvSettings.DirMappings.Select(m => m.DirPath));
+            }
+            catch (Exception ex)
+            {
+                worker.Report(new bgwShowError(Workspace.ProfilePath, ex.Message));
+                worker.Report(new bgwText(ex.Message));
+                worker.Cancel();
+                return;
+            }
+        }
+        if (!worker.CancellationPending)
+            start(worker);
+    };
+
+    private async void OnNkdsSnapshotsRequested(object? sender, EventArgs e)
+    {
+        if (Working || MainWindow is not { } owner)
+            return;
+
+        try
+        {
+            Nkds ??= new NkdsViewModel(Workspace.ProfilePath);
+            Working = true;
+            await new NkdsView { DataContext = Nkds }.ShowDialog(owner);
+        }
+        catch (Exception ex)
+        {
+            await Helper.MessageBox.ShowAsync(owner, ex.Message, "NKDS snapshots");
+        }
+        finally
+        {
+            Working = false;
+        }
+    }
 
     private async void OnShowSettingsRequested(object? sender, EventArgs e)
     {
@@ -578,7 +625,7 @@ public partial class MainWindowViewModel : ViewModelBase
         FileScanning.StartAt = StartAt;
         FileScanning.EScanLevel = sd;
 
-        ScanRomsWindow = new Views.ProgressWindow("Scanning Dirs", FileScanning.ScanFiles, Finish, false);
+        ScanRomsWindow = new Views.ProgressWindow("Scanning Dirs", CheckWorkingCopies(FileScanning.ScanFiles), Finish, false);
         if (onClosed is not null)
             ScanRomsWindow.Closed += onClosed;
         Start();
@@ -592,7 +639,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void FindFixes(bool showLog = false, EventHandler? onClosed = null)
     {
-        FindFixesWindow = new ProgressWindow("Finding Fixes", RomVaultCore.FindFix.FindFixes.ScanFiles, Finish, false, showLog);
+        FindFixesWindow = new ProgressWindow("Finding Fixes", CheckWorkingCopies(RomVaultCore.FindFix.FindFixes.ScanFiles), Finish, false, showLog);
         if (onClosed is not null)
             FindFixesWindow.Closed += onClosed;
         Start();
@@ -606,7 +653,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void FixFiles(bool closeOnExit = false, EventHandler? onClosed = null)
     {
-        FixFilesWindow = new ProgressWindowFix(Fix.PerformFixes, Finish, closeOnExit);
+        FixFilesWindow = new ProgressWindowFix(CheckWorkingCopies(Fix.PerformFixes), Finish, closeOnExit);
         if (onClosed is not null)
             FixFilesWindow.Closed += onClosed;
         Start();

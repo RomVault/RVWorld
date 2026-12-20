@@ -1,0 +1,161 @@
+#:project ../ROMVaultAv/RomVaultAv.csproj
+#:property PublishAot=false
+
+// dotnet run --file Tests/NkdsManager.cs
+using RomVaultAv.ViewModels;
+using RVNkds;
+using Avalonia.Threading;
+using RomVaultCore;
+
+if (!OperatingSystem.IsLinux())
+    return;
+
+// Initialize the headless dispatcher on this thread before the worker can post to it.
+var dispatcher = Dispatcher.UIThread;
+var progress = new ProgressWindowViewModel("Scanning Dirs", worker =>
+{
+    worker.Report(new bgwShowError("example", "mount disconnected"));
+    worker.Cancel();
+}, () => { }, false);
+progress.OnWindowOpened();
+for (int i = 0; i < 200 && !progress.IsDone; i++)
+{
+    dispatcher.RunJobs();
+    Thread.Sleep(10);
+}
+if (!progress.Cancelled || !progress.IsDone || progress.DataGridItems.Count != 1)
+    throw new Exception("Worker abort lost");
+
+var lab = Directory.CreateTempSubdirectory("rv-nkds-ui-");
+string At(string path) => Path.Combine(lab.FullName, path);
+string Make(string path) => Directory.CreateDirectory(At(path)).FullName;
+try
+{
+    string config = At("profile/nkds.json");
+    string tool = At("fake nkds");
+    File.Copy("Tests/NkdsFixture.sh", tool);
+    File.SetUnixFileMode(tool, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+    Settings.rvSettings = new Settings();
+    Settings.rvSettings.ResetDirMappings();
+    var mapping = Settings.rvSettings.DirMappings.Single(m => m.DirKey == "RomVault");
+    mapping.DirPath = Make("source");
+    using var vm = new NkdsViewModel(config)
+    {
+        Store = Make("store") + "/",
+        View = Make("mount"),
+        Executable = tool,
+        Scratch = Make("scratch"),
+        Label = "Initial"
+    };
+    void Check(bool success)
+    {
+        if (!success || vm.Failed)
+            throw new Exception(vm.Status);
+    }
+
+    File.WriteAllText(At("source/one.bin"), "one");
+    Check(vm.Configuring && !vm.HasProfile);
+    vm.View = vm.Store;
+    await vm.ApplyFoldersCommand.ExecuteAsync(null);
+    if (!vm.Failed || !vm.Configuring || File.Exists(config))
+        throw new Exception("Invalid setup replaced the saved profile.");
+    vm.View = At("mount");
+    await vm.ApplyFoldersCommand.ExecuteAsync(null);
+    Check(!vm.Configuring && vm.HasProfile && !vm.HasHistory);
+    vm.EditFoldersCommand.Execute(null);
+    vm.Store = At("other");
+    vm.CancelFoldersCommand.Execute(null);
+    Check(!vm.Configuring && vm.Store == At("store"));
+    await vm.ConnectCommand.ExecuteAsync(null);
+    if (!vm.Failed || vm.Owned)
+        throw new Exception("Mounted an empty datastore");
+    File.WriteAllBytes(At("store/existing.nkds"), new byte[2048]);
+    await vm.SaveCommand.ExecuteAsync(null);
+    Check(vm.Published && vm.Selected?.Title == "Initial" && vm.Owned && vm.Store == At("store"));
+    string first = vm.Selected!.FileName;
+    vm.Destination = At("working");
+    await vm.CheckoutCommand.ExecuteAsync(null);
+    Check(vm.Root == At("source") && Workspace.Load(config).Root == At("source"));
+    mapping.DirPath = At("working");
+    await vm.RefreshCommand.ExecuteAsync(null);
+    Check(vm.Root == At("working") && Workspace.Load(config).Checkout?.Manifest == first);
+    File.WriteAllText(At("working/two.bin"), "two");
+    File.WriteAllText(At("working/duplicate.bin"), "two");
+    vm.Label = "Second";
+    await vm.SaveCommand.ExecuteAsync(null);
+    Check(vm.Revisions.Count == 2 && vm.Selected?.Title == "Second" && vm.Published);
+    Check(vm.BaseRevision.Contains("Second"));
+    await vm.InspectCommand.ExecuteAsync(null);
+    Check(vm.Paths.SequenceEqual(new string[] { "duplicate.bin", "one.bin", "two.bin" }));
+    Check(vm.Summary == "3 files · 9 B logical · 6 B unique" && vm.StoreSize == "Store · 2 KiB");
+    vm.Destination = At("output");
+    vm.PartialRestore = true;
+    Check(!vm.CanRestore);
+    await vm.RestoreCommand.ExecuteAsync(null);
+    if (!vm.Failed || Directory.Exists(At("output")))
+        throw new Exception("A missing partial restore path restored the whole tree.");
+    vm.Entry = "two.bin";
+    await vm.RestoreCommand.ExecuteAsync(null);
+    Check(File.ReadAllText(At("output/two.bin")) == "two" && !File.Exists(At("output/one.bin")));
+    vm.Selected = vm.Revisions.Single(r => r.FileName == first);
+    await vm.VerifyCommand.ExecuteAsync(null);
+    Check(Workspace.Load(config).Active != first);
+    await vm.DisconnectCommand.ExecuteAsync(null);
+    Check(!vm.Owned);
+    using var reloaded = new NkdsViewModel(config);
+    await reloaded.RefreshCommand.ExecuteAsync(null);
+    Check(reloaded.Selected?.Title == "Second" && !Workspace.Load(config).Checkout.Available());
+    await reloaded.ConnectCommand.ExecuteAsync(null);
+    Check(!reloaded.Failed && Workspace.Load(config).Checkout.Available());
+
+    // A changed mapping wins over the previous session's saved working path.
+    mapping.DirPath = Make("new root");
+    File.WriteAllText(At("new root/only.bin"), "fresh");
+    await reloaded.SaveCommand.ExecuteAsync(null);
+    var current = Workspace.Load(config);
+    if (reloaded.Failed || current.Root != mapping.DirPath ||
+        Snapshot.Read(current.Manifest(current.Active)).Entries.Single().Path != "only.bin")
+        throw new Exception("Saved the stale ROM root.");
+
+    // Reuse the same path without covering, moving or replacing any original data.
+    reloaded.Destination = mapping.DirPath;
+    await reloaded.CheckoutCommand.ExecuteAsync(null);
+    if (!reloaded.Failed || new FileInfo(At("new root/only.bin")).LinkTarget != null)
+        throw new Exception("Covered an occupied ROM root.");
+    Directory.Move(mapping.DirPath, At("kept source"));
+    reloaded.Selected = reloaded.Revisions.Single(r => r.FileName == first);
+    reloaded.Destination = mapping.DirPath;
+    await reloaded.CheckoutCommand.ExecuteAsync(null);
+    if (reloaded.Failed || Workspace.Load(config).Checkout?.Manifest != first ||
+        File.ReadAllText(At("new root/one.bin")) != "one" || File.ReadAllText(At("kept source/only.bin")) != "fresh")
+        throw new Exception("Failed to recreate the mapped root.");
+
+    // Saving to an externally mounted store must leave the external session alone.
+    string externalProfile = At("profile/external.json");
+    mapping.DirPath = At("source");
+    using var external = new NkdsViewModel(externalProfile)
+    {
+        Store = Make("external/store"),
+        View = Make("external/view"),
+        Executable = tool
+    };
+    Make("external/view/Directories");
+    await external.SaveCommand.ExecuteAsync(null);
+    if (external.Failed || external.Owned || external.Selected?.Pending != true || Workspace.Load(externalProfile).Active != null)
+        throw new Exception("External mount was changed or the revision was published early.");
+    await external.VerifyCommand.ExecuteAsync(null);
+    if (!external.Failed || !external.Status.Contains("Verify") || external.Published)
+        throw new Exception("A stale mount was accepted.");
+    Directory.Move(At("external/view/Directories"), At("stale"));
+    using var retry = new NkdsViewModel(externalProfile);
+    await retry.RefreshCommand.ExecuteAsync(null);
+    await retry.VerifyCommand.ExecuteAsync(null);
+    if (!retry.Published || retry.Failed || retry.Revisions.Count != 1 ||
+        Workspace.Load(externalProfile).Active != retry.Selected?.FileName)
+        throw new Exception("Verify did not resume the pending save.");
+    Console.WriteLine("NKDS manager checks passed.");
+}
+finally
+{
+    lab.Delete(true);
+}

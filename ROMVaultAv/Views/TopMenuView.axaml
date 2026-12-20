@@ -29,6 +29,7 @@
         <MenuItem Header="Settings" IsEnabled="{Binding IsIdle}">
             <MenuItem Header="RomVault Settings" Command="{Binding RomVaultSettingsCommand}" InputGesture="F10"/>
             <MenuItem Header="Directory DAT Rules" Command="{Binding DirectoryDATRulesCommand}" InputGesture="Shift+F10"/>
+            <MenuItem Header="NKDS Snapshots…" IsVisible="{Binding SupportsNkds}" Command="{Binding NkdsSnapshotsCommand}"/>
             <MenuItem Header="Directory Mappings" Command="{Binding DirectoryMappingsCommand}" InputGesture="Ctrl+F10"/>
         </MenuItem>
         <MenuItem Header="Add ToSort" Command="{Binding AddToSortCommand}" HotKey="F11" InputGesture="F11"/>
