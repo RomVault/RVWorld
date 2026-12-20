@@ -174,7 +174,16 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
                 string blob = e.Blob(mount);
                 if (new FileInfo(blob).Length != e.Size)
                     throw new InvalidDataException($"Mounted file size changed: {e.Path}");
-                File.CreateSymbolicLink(path, blob);
+                try
+                {
+                    File.CreateSymbolicLink(path, blob);
+                    if (!NkdsPaths.Same(new FileInfo(path).LinkTarget, blob))
+                        throw new IOException($"Could not confirm the link for {e.Path}.");
+                }
+                catch (Exception ex) when (OperatingSystem.IsWindows() && ex is IOException or UnauthorizedAccessException)
+                {
+                    throw new IOException($"Cannot create the link for {e.Path}. Use a local folder with symbolic link permission or choose Restore files. {ex.Message}", ex);
+                }
             }
             else
             {

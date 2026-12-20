@@ -4,9 +4,6 @@
 // dotnet run --file Tests/NkdsLinks.cs
 using System.Security.Cryptography;
 
-if (!OperatingSystem.IsLinux())
-    return;
-
 var root = Directory.CreateTempSubdirectory();
 try
 {

@@ -19,7 +19,7 @@ namespace RVIO
         private static string Target(IOFileInfo file)
         {
 #if NET10_0_OR_GREATER
-            if (OperatingSystem.IsLinux() && file.Exists && file.Attributes.HasFlag(System.IO.FileAttributes.ReparsePoint))
+            if (file.Exists && file.Attributes.HasFlag(System.IO.FileAttributes.ReparsePoint))
             {
                 string target = file.LinkTarget;
                 if (target == null || !IOPath.IsPathFullyQualified(target))
@@ -38,7 +38,7 @@ namespace RVIO
         public static bool Exists(string path)
         {
 #if NET10_0_OR_GREATER
-            if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(path))
+            if (!string.IsNullOrEmpty(path))
             {
                 try
                 {
@@ -76,7 +76,7 @@ namespace RVIO
 #if NET10_0_OR_GREATER
             // RV clears the read-only flag just before unlink/rename. Neither
             // operation requires changing permissions on the backing file.
-            if (OperatingSystem.IsLinux() && Target(new IOFileInfo(path)) != null)
+            if (Target(new IOFileInfo(path)) != null)
             {
                 if (attributes == FileAttributes.Normal)
                     return;
@@ -91,8 +91,6 @@ namespace RVIO
         public static void Materialize(string path)
         {
 #if NET10_0_OR_GREATER
-            if (!OperatingSystem.IsLinux())
-                return;
             string target = Target(new IOFileInfo(path));
             if (target == null)
                 return;
@@ -109,7 +107,10 @@ namespace RVIO
                 using (var check = IOFile.OpenRead(temp))
                     if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(check)) != IOPath.GetFileName(target))
                         throw new IOException("NKDS checksum mismatch for " + path);
-                IOFile.Move(temp, path, true);
+                if (OperatingSystem.IsWindows())
+                    PublishWindowsCopy(temp, path, target);
+                else
+                    IOFile.Move(temp, path, true);
             }
             finally
             {
@@ -117,5 +118,31 @@ namespace RVIO
             }
 #endif
         }
+
+#if NET10_0_OR_GREATER
+        // Keep the reparse point separate from the verified file. Publishing
+        // without overwrite also protects a file created during the rename.
+        private static void PublishWindowsCopy(string temp, string path, string target)
+        {
+            string link = temp + ".link";
+            IOFile.Move(path, link);
+            try
+            {
+                if (new IOFileInfo(link).LinkTarget != target)
+                    throw new IOException("The checkout link changed: " + path);
+                IOFile.Move(temp, path);
+            }
+            catch
+            {
+                try { IOFile.Move(link, path); }
+                catch (Exception ex)
+                {
+                    throw new IOException($"Could not roll back {path}. Check the displaced file at {link}.", ex);
+                }
+                throw;
+            }
+            IOFile.Delete(link);
+        }
+#endif
     }
 }
