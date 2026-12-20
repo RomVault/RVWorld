@@ -37,6 +37,7 @@ public sealed class Pack
     private readonly List<Entry> _entries = new();
     private readonly Dictionary<string, Entry> _original = new();
     private readonly string _mount;
+    private readonly string _parent;
 
     private readonly NkdsJob _job;
 
@@ -59,6 +60,7 @@ public sealed class Pack
         if (manifest == null)
             return;
         _mount = Path.GetFullPath(mount);
+        _parent = Path.GetFileName(manifest);
         var previous = Snapshot.ReadPublished(manifest, _mount);
         foreach (var e in previous.Entries)
         {
@@ -137,7 +139,10 @@ public sealed class Pack
         var metadata = Directory.CreateDirectory(Path.Combine(scratch.Path, id));
         string json = Path.Combine(metadata.FullName, "manifest");
         using (var stream = File.Create(json))
-            JsonSerializer.Serialize(stream, new Snapshot(1, id, _entries) { Label = label });
+            JsonSerializer.Serialize(stream, new Snapshot(1, id, _entries)
+            {
+                Label = label, Parent = _parent, Dats = _job.DatVersions?.Invoke()
+            });
         string name = Snapshot.Hash(json, _job.Cancellation) + ".pending";
         string pending = Path.Combine(store, name);
         string embedded = Path.Combine(metadata.FullName, name);

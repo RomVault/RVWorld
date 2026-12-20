@@ -95,9 +95,18 @@ try
     Run(true, "nkds", "verify", first, "mount");
     var updated = Workspace.Load(Workspace.ProfilePath);
     string second = updated.Manifest(updated.Active);
+    var history = Snapshot.Read(second);
+    if (history.Parent != Path.GetFileName(first) || history.Dats?.Single().Value != "2" ||
+        !history.Dats.Single().Key.EndsWith("Demo.dat"))
+        throw new Exception("Snapshot did not record its actual base and loaded DAT version.");
     if (updated.Pending != null || updated.Active == profile.Active ||
         !Snapshot.Read(second).Label.StartsWith("After Fix ROMs"))
         throw new Exception("DAT repair did not publish the updated ROM root.");
+    Run(true, "nkds", "diff", first, second);
+    var earlier = Snapshot.Read(first) with { Dats = new() { [history.Dats.Single().Key] = "1" } };
+    var changes = RevisionChanges.Compare(earlier, history).ToArray();
+    if (!changes.Contains("Changed · Example.zip") || !changes.Any(line => line.EndsWith("1 → 2")))
+        throw new Exception("Snapshot comparison lost the updated DAT or ZIP.");
     Run(true, "-all");
     if (Revision.List(store).Count != 2 || Workspace.Load(Workspace.ProfilePath).Active != updated.Active)
         throw new Exception("A no-op repair created a revision.");
@@ -135,6 +144,10 @@ try
         throw new Exception("Wrote a revision into an unrelated datastore.");
     Run(true, "nkds", "pack", "work", "store/", manifest, "mount");
     using var revision = JsonDocument.Parse(File.ReadAllText(Pending()));
+    var renamed = RevisionChanges.Compare(Snapshot.Read(manifest), Snapshot.Read(Pending())).ToArray();
+    if (!renamed.Contains("Removed · A/one.bin") || !renamed.Contains("Added · A/two.bin") ||
+        !renamed.Contains("Removed · B/zero"))
+        throw new Exception("Snapshot comparison lost a rename or removal.");
     var entries = revision.RootElement.GetProperty("Entries").EnumerateArray();
     if (!entries.Any(e => e.GetProperty("Path").GetString() == "A/two.bin") ||
         entries.Any(e => e.GetProperty("Path").GetString() == "B/zero") ||

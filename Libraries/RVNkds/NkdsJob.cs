@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 
@@ -10,6 +11,7 @@ public sealed class NkdsJob
     public string ScratchDirectory { get; init; }
     public CancellationToken Cancellation { get; init; }
     public Action<string> Report { get; init; } = Console.WriteLine;
+    public Func<Dictionary<string, string>> DatVersions { get; init; }
 
     private readonly Stopwatch _timer = Stopwatch.StartNew();
 

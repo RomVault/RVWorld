@@ -23,6 +23,12 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
     [JsonPropertyOrder(-1), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Label { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string Parent { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string> Dats { get; init; }
+
     public static string Hash(string path, CancellationToken cancellation = default)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
@@ -42,6 +48,9 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
 
         if (snapshot?.Version != 1 || !IsImageId(snapshot.Id) || snapshot.Entries == null)
             throw new InvalidDataException("Invalid or unsupported NKDS snapshot.");
+        if (snapshot.Parent != null && (!Revision.IsManifest(snapshot.Parent) ||
+            Path.GetExtension(snapshot.Parent) != ".json"))
+            throw new InvalidDataException("Invalid parent snapshot name.");
 
         // Require a parent-first tree. Reject aliases before creating any files.
         var paths = new Dictionary<string, bool>(StringComparer.Ordinal) { [""] = true };

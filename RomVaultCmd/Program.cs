@@ -202,7 +202,7 @@ namespace RomVaultCmd
                     return;
                 using var session = new MountSession();
                 Console.WriteLine(profile.SaveAfterFix(RvFile.GetPhysicalPath("RomVault"), session,
-                    saved => saved.Write(Workspace.ProfilePath), Console.WriteLine, stop.Token));
+                    saved => saved.Write(Workspace.ProfilePath), Console.WriteLine, stop.Token, DatVersions.Loaded));
             }
             catch (Exception ex)
             {

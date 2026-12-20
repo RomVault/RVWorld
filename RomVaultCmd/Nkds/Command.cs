@@ -33,6 +33,10 @@ internal static class Command
                     break;
                 case ["health", var store, var mount, .. var options] when options is [] or ["--fresh"]:
                     return CheckHealth(store, mount, options.Length != 0);
+                case ["diff", var previous, var current]:
+                    foreach (string change in RevisionChanges.Compare(Snapshot.Read(previous), Snapshot.Read(current)))
+                        Console.WriteLine(change);
+                    break;
                 case ["space", var store, .. var roots] when roots.Length <= 1:
                     var job = new NkdsJob();
                     var space = StorageReport.Measure(store, job);
@@ -55,6 +59,7 @@ internal static class Command
                     Console.WriteLine("RomVaultCmd nkds mount   <verified.json> <empty-directory> [--gid <group-id>]");
                     Console.WriteLine("RomVaultCmd nkds verify  <manifest> <mount>");
                     Console.WriteLine("RomVaultCmd nkds health  <datastore> <mount> [--fresh]");
+                    Console.WriteLine("RomVaultCmd nkds diff    <previous.json> <current.json>");
                     Console.WriteLine("RomVaultCmd nkds space   <datastore> [<tree>]");
                     Console.WriteLine("RomVaultCmd nkds restore <manifest> <mount> <new-directory> [<relative-path>]");
                     return args is [] or ["help"] ? 0 : 2;

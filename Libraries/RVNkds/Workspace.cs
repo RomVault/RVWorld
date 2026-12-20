@@ -176,7 +176,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     }
 
     public string SaveAfterFix(string mappedRoot, MountSession session, Action<Workspace> remember,
-        Action<string> progress, CancellationToken cancellation)
+        Action<string> progress, CancellationToken cancellation, Func<Dictionary<string, string>> datVersions = null)
     {
         if (!AutoSaveAfterFix)
             return null;
@@ -192,7 +192,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         var job = new NkdsJob
         {
             Executable = Executable, ScratchDirectory = Scratch,
-            Cancellation = cancellation, Report = progress
+            Cancellation = cancellation, Report = progress, DatVersions = datVersions
         };
         cancellation.ThrowIfCancellationRequested();
         progress("Checking the repaired ROM root…");
