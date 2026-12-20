@@ -41,7 +41,7 @@ public sealed class Pack
     private readonly NkdsJob _job;
 
     public static string Create(string root, string store, string manifest = null, string mount = null,
-        string label = null, NkdsJob job = null)
+        string label = null, NkdsJob job = null, bool skipUnchanged = false)
     {
         store = Path.TrimEndingDirectorySeparator(Path.GetFullPath(store));
         if (manifest != null)
@@ -50,7 +50,7 @@ public sealed class Pack
             if (Path.GetDirectoryName(Path.GetFullPath(manifest)) != store || new FileInfo(manifest).LinkTarget != null)
                 throw new IOException("Choose a verified base manifest from the destination datastore.");
         }
-        return new Pack(manifest, mount, job ?? new NkdsJob()).Write(root, store, label);
+        return new Pack(manifest, mount, job ?? new NkdsJob()).Write(root, store, label, skipUnchanged && manifest != null);
     }
 
     private Pack(string manifest, string mount, NkdsJob job)
@@ -62,16 +62,16 @@ public sealed class Pack
         var previous = Snapshot.ReadPublished(manifest, _mount);
         foreach (var e in previous.Entries)
         {
+            _original.Add(e.Path, e);
             if (e.IsDirectory())
                 continue;
-            _original.Add(e.Path, e);
             _stored.TryAdd(e.Sha256, e);
         }
     }
 
     // All batches in one revision share NKDS blocks. A later revision never opens
     // this set for writing, even if the previous writer failed or lost its share.
-    private string Write(string root, string store, string label)
+    private string Write(string root, string store, string label, bool skipUnchanged)
     {
         root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         _job.Cancellation.ThrowIfCancellationRequested();
@@ -126,6 +126,12 @@ public sealed class Pack
         if (count > 0)
             Import(set, batch);
         CheckTree(root);
+
+        // A repair may have touched only ToSort. Compare paths and metadata too,
+        // since a rename or removal can be a real revision with zero new bytes.
+        if (skipUnchanged && _entries.Count == _original.Count &&
+            _entries.TrueForAll(e => _original.TryGetValue(e.Path, out var old) && e == old))
+            return null;
 
         // A separate image makes the manifest recoverable from the VFS alone.
         var metadata = Directory.CreateDirectory(Path.Combine(scratch.Path, id));

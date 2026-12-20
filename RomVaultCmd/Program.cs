@@ -133,6 +133,8 @@ namespace RomVaultCmd
             {
                 _thWrk = new ThreadWorker(DatUpdate.UpdateDat) { wReport = BgwProgressChanged };
                 _thWrk.Start();
+                if (WorkerCancelled())
+                    return;
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
@@ -143,11 +145,8 @@ namespace RomVaultCmd
                 FileScanning.EScanLevel = EScanLevel.Level2;
                 _thWrk = new ThreadWorker(FileScanning.ScanFiles) { wReport = BgwProgressChanged };
                 _thWrk.Start();
-                if (_thWrk.CancellationPending)
-                {
-                    Environment.ExitCode = 1;
+                if (WorkerCancelled())
                     return;
-                }
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
@@ -156,6 +155,8 @@ namespace RomVaultCmd
             {
                 _thWrk = new ThreadWorker(FindFixes.ScanFiles) { wReport = BgwProgressChanged };
                 _thWrk.Start();
+                if (WorkerCancelled())
+                    return;
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
@@ -165,13 +166,55 @@ namespace RomVaultCmd
                 // The mount may have disappeared during a long scan or fix search.
                 if (!WorkingCopiesAvailable())
                     return;
-                _thWrk = new ThreadWorker(Fix.PerformFixes) { wReport = BgwProgressChanged };
+                _thWrk = new ThreadWorker(FixAndSave) { wReport = BgwProgressChanged };
                 _thWrk.Start();
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
         }
 
+
+        private static bool WorkerCancelled()
+        {
+            if (!_thWrk.CancellationPending)
+                return false;
+            Environment.ExitCode = 1;
+            return true;
+        }
+
+        private static void FixAndSave(ThreadWorker worker)
+        {
+            using var stop = new CancellationTokenSource();
+            worker.wCancel = stop.Cancel;
+            try
+            {
+                var result = Fix.Run(worker);
+                if (result is FixResult.Failed or FixResult.Cancelled || worker.CancellationPending)
+                {
+                    Environment.ExitCode = 1;
+                    return;
+                }
+                if (result != FixResult.Changed || !OperatingSystem.IsLinux())
+                    return;
+
+                var profile = Workspace.Load(Workspace.ProfilePath);
+                if (profile?.AutoSaveAfterFix != true)
+                    return;
+                using var session = new MountSession();
+                Console.WriteLine(profile.SaveAfterFix(RvFile.GetPhysicalPath("RomVault"), session,
+                    saved => saved.Write(Workspace.ProfilePath), Console.WriteLine, stop.Token));
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Check the repaired files and NKDS snapshot status. {ex.Message}");
+                Environment.ExitCode = 1;
+            }
+            finally
+            {
+                worker.wCancel = null;
+                worker.Finished = true;
+            }
+        }
 
         private static bool WorkingCopiesAvailable()
         {

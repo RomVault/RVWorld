@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 
 namespace RVNkds;
 
@@ -23,6 +24,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
 
     public WorkingCopy[] Copies { get; init; } = [];
     public int HealthIntervalDays { get; init; }
+    public bool AutoSaveAfterFix { get; init; }
     [JsonIgnore] public WorkingCopy Checkout => Copies.FirstOrDefault(c => c.Root == Root);
 
     public void CheckMappings(IEnumerable<string> paths)
@@ -94,7 +96,11 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         if (copy != null && (copy.View != view || copy.Store != store))
             throw new IOException("This checkout uses absolute links. Keep its datastore and mount path or use a different working folder.");
         return new Workspace(store, view, root, executable, scratch, same ? Active : copy?.Manifest, same ? Pending : null)
-            { Copies = Copies, HealthIntervalDays = Store == store ? HealthIntervalDays : 0 };
+        {
+            Copies = Copies,
+            HealthIntervalDays = Store == store ? HealthIntervalDays : 0,
+            AutoSaveAfterFix = same && AutoSaveAfterFix
+        };
     }
 
     private static string Normalize(string path)
@@ -129,15 +135,74 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
             throw new IOException("The mount folder must be empty or contain an NKDS filesystem view.");
     }
 
-    public Workspace PackRevision(MountSession session, NkdsJob job, string label)
+    public Workspace PackRevision(MountSession session, NkdsJob job, string label, bool skipUnchanged = false)
     {
         if (Root == null || !Directory.Exists(Root))
             throw new DirectoryNotFoundException("Choose an existing working directory first.");
         CheckMountFolder();
         if (Active != null)
             session.Connect(Store, View, job);
-        string path = Pack.Create(Root, Store, Active == null ? null : Manifest(Active), View, label, job);
-        return this with { Pending = Path.GetFileName(path) };
+        string path = Pack.Create(Root, Store, Active == null ? null : Manifest(Active), View, label, job, skipUnchanged);
+        return path == null ? this : this with { Pending = Path.GetFileName(path) };
+    }
+
+    // Record the pending name before touching the mount. A failed remount,
+    // cancellation or bad object must leave the verified base unchanged.
+    public Workspace SaveRevision(MountSession session, NkdsJob job, string label,
+        Action<Workspace> remember, bool skipUnchanged = false)
+    {
+        var saved = PackRevision(session, job, label, skipUnchanged);
+        if (saved == this)
+            return this;
+
+        remember(saved);
+        if (session.Owned)
+        {
+            job.Report("Refreshing the read-only mount…");
+            session.Disconnect();
+        }
+        else if (MountSession.Available(View))
+        {
+            // Some external views refresh on their own. Never stop one.
+            string id = Snapshot.Read(saved.Manifest(saved.Pending)).Id;
+            if (!File.Exists(Path.Join(View, "Directories", id, saved.Pending)))
+                return saved;
+        }
+
+        job.Report("Checking the mounted manifest and file hashes…");
+        var verified = saved.Verify(saved.Pending, session, job);
+        remember(verified);
+        return verified;
+    }
+
+    public string SaveAfterFix(string mappedRoot, MountSession session, Action<Workspace> remember,
+        Action<string> progress, CancellationToken cancellation)
+    {
+        if (!AutoSaveAfterFix)
+            return null;
+        if (Root != Path.TrimEndingDirectorySeparator(Path.GetFullPath(mappedRoot)))
+            throw new IOException("The ROM root changed. Review automatic saves in NKDS Snapshots.");
+        if (Pending != null)
+            throw new IOException($"Verify pending snapshot {Pending[..12]} first, then save the repaired ROM root.");
+        if (Active == null)
+            throw new IOException("Use Save and verify once to start automatic snapshots for this ROM root.");
+
+        // The CLI can load a profile directly, without opening Storage settings.
+        Configure(Store, View, Root, Executable, Scratch);
+        var job = new NkdsJob
+        {
+            Executable = Executable, ScratchDirectory = Scratch,
+            Cancellation = cancellation, Report = progress
+        };
+        cancellation.ThrowIfCancellationRequested();
+        progress("Checking the repaired ROM root…");
+        var saved = SaveRevision(session, job, $"After Fix ROMs · {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
+            remember, skipUnchanged: true);
+        if (saved == this)
+            return "Fixes complete. The ROM root is unchanged.";
+        if (saved.Pending != null)
+            throw new IOException($"Snapshot {saved.Pending[..12]} is pending. Refresh the external mount and choose Verify.");
+        return $"Fixes complete. Snapshot {saved.Active[..12]} saved and verified.";
     }
 
     public Workspace Verify(string name, MountSession session, NkdsJob job)
@@ -156,7 +221,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
 
     private Workspace Track(string root, string name, string image) => this with
     {
-        Root = root, Active = name, Pending = null,
+        Root = root, Active = name, Pending = null, AutoSaveAfterFix = Root == root && AutoSaveAfterFix,
         Copies = [.. Copies.Where(c => c.Root != root), new WorkingCopy(root, Store, View, name, image)]
     };
 

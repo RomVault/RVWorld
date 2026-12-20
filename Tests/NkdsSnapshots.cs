@@ -90,11 +90,17 @@ try
     Run(false, "-fix");
     Run(false, "-all");
     Directory.Move("disconnected", "mount");
+    (profile with { AutoSaveAfterFix = true }).Write(Workspace.ProfilePath);
     UpdateDat(2);
     Run(true, "nkds", "verify", first, "mount");
-    Run(true, "nkds", "pack", "RomRoot", "store", first, "mount");
-    string second = Path.ChangeExtension(Pending(), ".json");
-    Run(true, "nkds", "verify", Pending(), "mount");
+    var updated = Workspace.Load(Workspace.ProfilePath);
+    string second = updated.Manifest(updated.Active);
+    if (updated.Pending != null || updated.Active == profile.Active ||
+        !Snapshot.Read(second).Label.StartsWith("After Fix ROMs"))
+        throw new Exception("DAT repair did not publish the updated ROM root.");
+    Run(true, "-all");
+    if (Revision.List(store).Count != 2 || Workspace.Load(Workspace.ProfilePath).Active != updated.Active)
+        throw new Exception("A no-op repair created a revision.");
     Run(true, "nkds", "restore", first, "mount", "v1");
     Run(true, "nkds", "restore", second, "mount", "v2");
     Run(false, "nkds", "restore", second, "mount", "v1");
