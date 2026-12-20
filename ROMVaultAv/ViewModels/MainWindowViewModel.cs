@@ -81,6 +81,7 @@ public partial class MainWindowViewModel : ViewModelBase
         LeftButtons.TreePresetClicked += OnTreePresetClicked;
 
         Tree.RowSelected += OnTreeRowSelected;
+        Tree.Rebuilt += RefreshSnapshotStatus;
         Tree.RowChecked += OnTreeRowChecked;
         Tree.DirSettingsRequested += (sender, node) => ShowDirectorySettings(node.dTree.TreeFullName, true);
         Tree.DirMappingsRequested += (sender, node) => ShowDirectoryMappings(node.dTree.TreeFullName, true);
@@ -266,7 +267,11 @@ public partial class MainWindowViewModel : ViewModelBase
             if (Nkds == null && File.Exists(Workspace.ProfilePath))
                 Nkds = new NkdsViewModel(Workspace.ProfilePath);
             if (startup && Nkds != null)
+            {
                 await Nkds.ReconnectAsync();
+                if (_statusScan == null)
+                    RefreshSnapshotStatus();
+            }
             else if (Nkds != null)
                 await Nkds.CheckIfDue(DateTime.UtcNow);
         }
@@ -389,6 +394,7 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
         Views.DirectoryMappingsView view = new Views.DirectoryMappingsView(location, singleRuleMode);
+        view.Closed += (_, _) => RefreshSnapshotStatus();
         Window? owner = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (owner is null)
             view.Show();
@@ -544,6 +550,7 @@ public partial class MainWindowViewModel : ViewModelBase
         TopMenu.IsIdle = !value;
         LeftButtons.IsIdle = !value;
         Tree.IsIdle = !value;
+        RefreshSnapshotStatus();
     }
 
 

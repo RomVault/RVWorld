@@ -19,6 +19,7 @@ public partial class RVTreeViewModel : ViewModelBase
     /// Top-level rows (bound to TreeView.ItemsSource).
     /// </summary>
     public ObservableCollection<RVTreeRowViewModel> Children { get; } = new();
+    public event Action? Rebuilt;
 
     /// <summary>
     /// Currently selected row (bound to TreeView.SelectedItem).
@@ -312,6 +313,7 @@ public partial class RVTreeViewModel : ViewModelBase
         {
             Select(previous);
         }
+        Rebuilt?.Invoke();
     }
 
     /// <summary>
