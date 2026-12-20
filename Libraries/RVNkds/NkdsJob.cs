@@ -12,6 +12,7 @@ public sealed class NkdsJob
     public CancellationToken Cancellation { get; init; }
     public Action<string> Report { get; init; } = Console.WriteLine;
     public Func<Dictionary<string, string>> DatVersions { get; init; }
+    public string ReclaimResult { get; internal set; } = "";
 
     private readonly Stopwatch _timer = Stopwatch.StartNew();
 

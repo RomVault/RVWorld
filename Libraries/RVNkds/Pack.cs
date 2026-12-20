@@ -194,7 +194,7 @@ public sealed class Pack
     private static bool Under(string parent, string path) =>
         path == parent || path.StartsWith(Path.Join(parent, "/"), StringComparison.Ordinal);
 
-    private static void CheckDirectory(string path)
+    internal static void CheckDirectory(string path)
     {
         for (var dir = new DirectoryInfo(path); dir != null; dir = dir.Parent)
             if (!dir.Exists || dir.LinkTarget != null)

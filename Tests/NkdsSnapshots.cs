@@ -90,7 +90,7 @@ try
     Run(false, "-fix");
     Run(false, "-all");
     Directory.Move("disconnected", "mount");
-    (profile with { AutoSaveAfterFix = true }).Write(Workspace.ProfilePath);
+    (profile with { AutoSaveAfterFix = true }).WithReclamation(true).Write(Workspace.ProfilePath);
     UpdateDat(2);
     Run(true, "nkds", "verify", first, "mount");
     var updated = Workspace.Load(Workspace.ProfilePath);
@@ -102,6 +102,8 @@ try
     if (updated.Pending != null || updated.Active == profile.Active ||
         !Snapshot.Read(second).Label.StartsWith("After Fix ROMs"))
         throw new Exception("DAT repair did not publish the updated ROM root.");
+    if (new FileInfo("RomRoot/Example.zip").LinkTarget != history.Entries.Single().Blob(view))
+        throw new Exception("The verified ZIP was not relinked after Fix ROMs.");
     Run(true, "nkds", "diff", first, second);
     var earlier = Snapshot.Read(first) with { Dats = new() { [history.Dats.Single().Key] = "1" } };
     var changes = RevisionChanges.Compare(earlier, history).ToArray();

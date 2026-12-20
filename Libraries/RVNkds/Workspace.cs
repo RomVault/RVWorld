@@ -25,7 +25,25 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     public WorkingCopy[] Copies { get; init; } = [];
     public int HealthIntervalDays { get; init; }
     public bool AutoSaveAfterFix { get; init; }
+    public string ReclaimRootId { get; init; }
+    [JsonIgnore] public bool ReclaimAfterSave => ReclaimRootId != null;
     [JsonIgnore] public WorkingCopy Checkout => Copies.FirstOrDefault(c => c.Root == Root);
+
+    public Workspace WithReclamation(bool enabled)
+    {
+        if (!enabled)
+            return this with { ReclaimRootId = null };
+        if (Checkout == null)
+            throw new IOException("Automatic relinking requires a registered linked ROM root.");
+        CheckReclaimRoot();
+        return ReclaimAfterSave ? this : this with { ReclaimRootId = Reclaim.Identity(Root) };
+    }
+
+    public void CheckReclaimRoot()
+    {
+        if (ReclaimAfterSave && (Checkout == null || Reclaim.Identity(Root) != ReclaimRootId))
+            throw new IOException("The linked ROM root changed. Check its storage and turn off automatic relinking in NKDS snapshots.");
+    }
 
     public void CheckMappings(IEnumerable<string> paths)
     {
@@ -34,6 +52,8 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         foreach (string path in paths.Where(p => !string.IsNullOrEmpty(p)))
         {
             string mapping = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            if (ReclaimAfterSave && Overlaps(mapping, Root))
+                CheckReclaimRoot();
             foreach (var copy in Copies)
                 if (Overlaps(mapping, copy.Root) && !copy.Available())
                     throw new IOException($"Reconnect the working copy in Settings → NKDS Snapshots before continuing. Check {copy.Root} and {copy.View}.");
@@ -51,6 +71,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
             (saved.Active != null && (!Revision.IsManifest(saved.Active) || !saved.Active.EndsWith(".json"))) ||
             (saved.Pending != null && (!Revision.IsManifest(saved.Pending) || !saved.Pending.EndsWith(".pending"))) ||
             saved.HealthIntervalDays is not (0 or 1 or 7 or 30) ||
+            (saved.ReclaimAfterSave && !Path.IsPathFullyQualified(saved.Root)) ||
             saved.Copies == null || saved.Copies.Any(c => !Path.IsPathFullyQualified(c.Root) ||
                 !Path.IsPathFullyQualified(c.View) || !Guid.TryParseExact(c.Image, "N", out _) ||
                 !Revision.IsManifest(c.Manifest) || !c.Manifest.EndsWith(".json")))
@@ -99,7 +120,8 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         {
             Copies = Copies,
             HealthIntervalDays = Store == store ? HealthIntervalDays : 0,
-            AutoSaveAfterFix = same && AutoSaveAfterFix
+            AutoSaveAfterFix = same && AutoSaveAfterFix,
+            ReclaimRootId = same && copy != null ? ReclaimRootId : null
         };
     }
 
@@ -137,6 +159,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
 
     public Workspace PackRevision(MountSession session, NkdsJob job, string label, bool skipUnchanged = false)
     {
+        CheckReclaimRoot();
         if (Root == null || !Directory.Exists(Root))
             throw new DirectoryNotFoundException("Choose an existing working directory first.");
         CheckMountFolder();
@@ -170,9 +193,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         }
 
         job.Report("Checking the mounted manifest and file hashes…");
-        var verified = saved.Verify(saved.Pending, session, job);
-        remember(verified);
-        return verified;
+        return saved.VerifyAndRemember(saved.Pending, session, job, remember);
     }
 
     public string SaveAfterFix(string mappedRoot, MountSession session, Action<Workspace> remember,
@@ -202,7 +223,20 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
             return "Fixes complete. The ROM root is unchanged.";
         if (saved.Pending != null)
             throw new IOException($"Snapshot {saved.Pending[..12]} is pending. Refresh the external mount and choose Verify.");
-        return $"Fixes complete. Snapshot {saved.Active[..12]} saved and verified.";
+        return $"Fixes complete. Snapshot {saved.Active[..12]} saved and verified.{job.ReclaimResult}";
+    }
+
+    public Workspace VerifyAndRemember(string name, MountSession session, NkdsJob job, Action<Workspace> remember)
+    {
+        var verified = Verify(name, session, job);
+        if (verified == this)
+            return this;
+
+        // The new base must be durable before changing any working file.
+        remember(verified);
+        if (verified.ReclaimAfterSave && verified.Checkout != null)
+            Reclaim.Run(verified, job);
+        return verified;
     }
 
     public Workspace Verify(string name, MountSession session, NkdsJob job)
@@ -222,6 +256,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     private Workspace Track(string root, string name, string image) => this with
     {
         Root = root, Active = name, Pending = null, AutoSaveAfterFix = Root == root && AutoSaveAfterFix,
+        ReclaimRootId = Root == root ? ReclaimRootId : null,
         Copies = [.. Copies.Where(c => c.Root != root), new WorkingCopy(root, Store, View, name, image)]
     };
 
@@ -252,6 +287,6 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         if (!checkout && !string.IsNullOrEmpty(entry))
             snapshot = snapshot.Select(entry);
         snapshot.Restore(View, destination, checkout, job);
-        return checkout ? Track(destination, name, snapshot.Id) : this;
+        return checkout ? Track(destination, name, snapshot.Id) with { ReclaimRootId = null } : this;
     }
 }

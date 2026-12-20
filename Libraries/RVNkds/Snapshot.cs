@@ -121,7 +121,7 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
         return manifest;
     }
 
-    private static void Check(Entry e, string path, CancellationToken cancellation)
+    internal static void Check(Entry e, string path, CancellationToken cancellation)
     {
         if (new FileInfo(path).Length != e.Size || Hash(path, cancellation) != e.Sha256)
             throw new InvalidDataException($"Content mismatch for {e.Path} at {path}");
