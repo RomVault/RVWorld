@@ -257,7 +257,7 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
 
-    internal NkdsViewModel? Nkds { get; private set; }
+    [ObservableProperty] public partial NkdsViewModel? Nkds { get; set; }
 
     internal async Task CheckArchiveIfDue(bool startup = false)
     {
@@ -278,12 +278,14 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     // Check on the worker thread. A stale FUSE mount can block on network I/O.
-    private static WorkerStart CheckWorkingCopies(WorkerStart start) => worker =>
+    private WorkerStart CheckWorkingCopies(WorkerStart start) => worker =>
     {
         if (OperatingSystem.IsLinux())
         {
             try
             {
+                if (Nkds?.BlocksChanges == true)
+                    throw new IOException("Wait for NKDS to finish or open NKDS snapshots to cancel before scanning or fixing ROMs.");
                 Workspace.Load(Workspace.ProfilePath)?.CheckMappings(Settings.rvSettings.DirMappings.Select(m => m.DirPath));
             }
             catch (Exception ex)
@@ -379,8 +381,13 @@ public partial class MainWindowViewModel : ViewModelBase
             UpdateDats();
     }
 
-    private static void ShowDirectoryMappings(string location, bool singleRuleMode)
+    private void ShowDirectoryMappings(string location, bool singleRuleMode)
     {
+        if (Nkds?.BlocksChanges == true && MainWindow is { } window)
+        {
+            _ = Helper.MessageBox.ShowAsync(window, "Finish or cancel NKDS verification before changing mappings.", "NKDS snapshots");
+            return;
+        }
         Views.DirectoryMappingsView view = new Views.DirectoryMappingsView(location, singleRuleMode);
         Window? owner = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (owner is null)

@@ -56,6 +56,14 @@
 
     <DockPanel>
         <ContentControl DockPanel.Dock="Top" Content="{Binding TopMenu}"/>
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="6,3" ColumnSpacing="10"
+              IsVisible="{Binding Nkds.HasProfile, FallbackValue=False}">
+            <Button Command="{Binding TopMenu.NkdsSnapshotsCommand}" Content="NKDS snapshots" Padding="8,3"/>
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Nkds.Status}"
+                       ToolTip.Tip="{Binding Nkds.Status}" TextTrimming="CharacterEllipsis"/>
+            <ProgressBar Grid.Column="2" Width="80" Height="4" IsIndeterminate="True"
+                         VerticalAlignment="Center" IsVisible="{Binding Nkds.Busy, FallbackValue=False}"/>
+        </Grid>
 
 
         <Grid RowDefinitions="160,*" ColumnSpacing="6" RowSpacing="6">

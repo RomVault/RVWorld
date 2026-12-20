@@ -21,7 +21,7 @@ public partial class NkdsView : Window
         MappingWarning.IsVisible = Settings.rvSettings.DirMappings.Exists(m =>
             m.DirKey.StartsWith("RomVault" + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
             !string.IsNullOrWhiteSpace(m.DirPath));
-        if (Model.HasProfile)
+        if (Model.HasProfile && !Model.Busy)
             await Model.RefreshCommand.ExecuteAsync(null);
     }
 
@@ -84,7 +84,7 @@ public partial class NkdsView : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (Model.Busy)
+        if (Model.Busy && !Model.CanBackground)
             e.Cancel = true;
         else if (Model.Configuring)
             Model.CancelFolders();

@@ -139,6 +139,26 @@ try
     await vm.RestoreCommand.ExecuteAsync(null);
     Check(File.ReadAllText(At("output/two.bin")) == "two" && !File.Exists(At("output/one.bin")));
     vm.Selected = vm.Revisions.Single(r => r.FileName == first);
+    // Deliver the phase notification synchronously so even this tiny fixture
+    // can exercise cancellation during verification before it completes.
+    bool backgroundSeen = false;
+    void OnVerifying(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(vm.CanBackground) && vm.CanBackground)
+        {
+            backgroundSeen = vm.Busy;
+            vm.CancelCommand.Execute(null);
+        }
+    }
+    vm.PropertyChanged += OnVerifying;
+    var before = SynchronizationContext.Current;
+    SynchronizationContext.SetSynchronizationContext(new InlineContext());
+    var verification = vm.VerifyCommand.ExecuteAsync(null);
+    SynchronizationContext.SetSynchronizationContext(before);
+    await verification;
+    vm.PropertyChanged -= OnVerifying;
+    if (!backgroundSeen || vm.Busy || vm.CanBackground || !vm.Failed || !vm.Status.Contains("Cancelled"))
+        throw new Exception("Verification could not be backgrounded and cancelled.");
     await vm.VerifyCommand.ExecuteAsync(null);
     Check(Workspace.Load(config).Active != first);
     await vm.DisconnectCommand.ExecuteAsync(null);
@@ -210,4 +230,9 @@ try
 finally
 {
     lab.Delete(true);
+}
+
+sealed class InlineContext : SynchronizationContext
+{
+    public override void Post(SendOrPostCallback d, object? state) => d(state);
 }

@@ -17,6 +17,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     private readonly MountSession _session = new();
     private Workspace _saved;
     private CancellationTokenSource? _running;
+    private Task _operation = Task.CompletedTask;
 
     [ObservableProperty] public partial string Store { get; set; }
     [ObservableProperty] public partial string View { get; set; }
@@ -37,6 +38,8 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore))]
     public partial bool PartialRestore { get; set; }
     [ObservableProperty] public partial bool Busy { get; set; }
+    [ObservableProperty] public partial bool CanBackground { get; set; }
+    internal bool BlocksChanges => Busy && _scheduled.IsCompleted;
     [ObservableProperty] public partial bool Configuring { get; set; }
     [ObservableProperty] public partial bool Failed { get; set; }
     [ObservableProperty] public partial bool Owned { get; set; }
@@ -65,6 +68,8 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         _saved = Workspace.Load(profile) ?? new Workspace("", "", Root, "nkds", null);
         Configuring = !HasProfile;
         LoadFolders();
+        if (HasProfile)
+            Status = "Open NKDS snapshots to manage this ROM root.";
     }
 
     private void LoadFolders()
@@ -164,13 +169,32 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
 
         string root = Root;
         Busy = true;
+        Status = "Saving changes after Fix ROMs…";
+        IProgress<string> updates = new Progress<string>(message =>
+        {
+            if (Busy && _running == null)
+                Status = message;
+        });
         try
         {
-            return await Task.Run(() => state.SaveAfterFix(root, _session, saved =>
+            var result = await Task.Run(() => state.SaveAfterFix(root, _session, saved =>
             {
                 saved.Write(_profile);
                 state = saved;
-            }, progress.Report, cancellation, DatVersions.Loaded));
+            }, message =>
+            {
+                progress.Report(message);
+                updates.Report(message);
+            }, cancellation, DatVersions.Loaded));
+            Failed = false;
+            Status = result ?? "";
+            return result;
+        }
+        catch (Exception ex)
+        {
+            Failed = true;
+            Status = ex.Message;
+            throw;
         }
         finally
         {
@@ -208,11 +232,22 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         return $"{value:0.##} {units[i]}";
     }
 
-    private async Task Run(ActionKind action)
+    public Task StopBackgroundWork()
+    {
+        if (_running != null)
+            Cancel();
+        return _operation;
+    }
+
+    private Task Run(ActionKind action)
     {
         if (Busy)
-            return;
+            return Task.CompletedTask;
+        return _operation = Execute(action);
+    }
 
+    private async Task Execute(ActionKind action)
+    {
         using var cancel = new CancellationTokenSource();
         _running = cancel;
         Busy = true;
@@ -237,6 +272,11 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         long? scratchBytes = null;
         HealthReport? report = null;
         bool checking = action is ActionKind.Health or ActionKind.FreshHealth or ActionKind.Scheduled;
+        IProgress<bool> verifying = new Progress<bool>(_ =>
+        {
+            if (_running == cancel && !cancel.IsCancellationRequested)
+                CanBackground = true;
+        });
         IReadOnlyList<Revision> history = [];
         IProgress<string> progress = new Progress<string>(message =>
         {
@@ -269,6 +309,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                 Executable = next.Executable,
                 ScratchDirectory = next.Scratch,
                 Cancellation = cancel.Token,
+                VerificationStarted = () => verifying.Report(true),
                 Report = progress.Report, DatVersions = DatVersions.Loaded
             };
             await Task.Run(() =>
@@ -302,6 +343,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                     case ActionKind.Scheduled:
                         if (action != ActionKind.Scheduled)
                             _session.Connect(state.Store, state.View, job);
+                        job.VerificationStarted();
                         report = new ArchiveHealth(state.Store, state.View, _profile)
                             .Check(job, action == ActionKind.FreshHealth);
                         if (!report.Healthy)
@@ -450,6 +492,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
             Failed = failure != null;
             Status = failure ?? result ?? RefreshStatus();
             _running = null;
+            CanBackground = false;
             Busy = false;
         }
     }

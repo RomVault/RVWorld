@@ -37,12 +37,12 @@ public partial class MainWindowView : Window
             e.Cancel = true;
         base.OnClosing(e);
 
-        // A scheduled check can be running with no manager window open.
+        // Verification can be running with no manager window open.
         // Let it flush its checkpoint before releasing the mount on exit.
         if (!_stoppingCheck && model is { Working: false, Nkds.Busy: true })
         {
             _stoppingCheck = true;
-            await model.Nkds.PauseScheduledCheck();
+            await model.Nkds.StopBackgroundWork();
             _stoppingCheck = false;
             if (!model.Working && !model.Nkds.Busy)
                 Dispatcher.UIThread.Post(Close);

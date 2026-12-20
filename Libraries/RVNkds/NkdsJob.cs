@@ -13,6 +13,7 @@ public sealed class NkdsJob
     public Action<string> Report { get; init; } = Console.WriteLine;
     public Func<Dictionary<string, string>> DatVersions { get; init; }
     public string ReclaimResult { get; internal set; } = "";
+    public Action VerificationStarted { get; init; }
 
     private readonly Stopwatch _timer = Stopwatch.StartNew();
 

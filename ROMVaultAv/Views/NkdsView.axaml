@@ -250,7 +250,10 @@
             <ProgressBar Grid.ColumnSpan="2" IsVisible="{Binding Busy}" IsIndeterminate="True" Height="4" Margin="0,0,0,8"/>
             <TextBlock Grid.Row="1" Text="{Binding Status}" TextWrapping="Wrap" Classes.failure="{Binding Failed}"
                        VerticalAlignment="Center" MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}"/>
-            <Button Grid.Row="1" Grid.Column="1" IsVisible="{Binding Busy}" Command="{Binding CancelCommand}" Content="Cancel"/>
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding Busy}">
+                <Button IsVisible="{Binding CanBackground}" Click="Done" Content="Run in background"/>
+                <Button Command="{Binding CancelCommand}" Content="Cancel"/>
+            </StackPanel>
             <StackPanel Grid.Row="1" Grid.Column="1" IsVisible="{Binding !Busy}">
                 <Button IsVisible="{Binding !Configuring}" Click="Done" Content="Close"/>
                 <StackPanel IsVisible="{Binding Configuring}" Spacing="8" Orientation="Horizontal">

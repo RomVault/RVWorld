@@ -245,6 +245,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     {
         string path = Manifest(name);
         session.Connect(Store, View, job);
+        job.VerificationStarted?.Invoke();
         var snapshot = Snapshot.Read(path);
         string published = snapshot.Verify(path, View, job);
         bool current = Pending != null && Path.GetFileNameWithoutExtension(Pending) == Path.GetFileNameWithoutExtension(name);
