@@ -16,4 +16,11 @@
     <ProjectReference Include="..\Libraries\RVNkds\RVNkds.csproj" />
   </ItemGroup>
 
+  <!-- Only the Linux storage host needs a compiler and the libfuse3 headers. -->
+  <Target Name="BuildNkdsFuse" AfterTargets="Build" Condition="'$(NkdsFuse)' == 'true'">
+    <Exec Command="cc -std=c11 -O2 -Wall -Wextra -fPIC -shared -o &quot;$(TargetDir)librvnkds.so&quot; Nkds/rvfuse.c -lfuse3" />
+  </Target>
+  <Target Name="PublishNkdsFuse" AfterTargets="Publish" Condition="'$(NkdsFuse)' == 'true'">
+    <Copy SourceFiles="$(TargetDir)librvnkds.so" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>
