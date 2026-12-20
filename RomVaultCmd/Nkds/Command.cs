@@ -33,6 +33,16 @@ internal static class Command
                     break;
                 case ["health", var store, var mount, .. var options] when options is [] or ["--fresh"]:
                     return CheckHealth(store, mount, options.Length != 0);
+                case ["space", var store, .. var roots] when roots.Length <= 1:
+                    var job = new NkdsJob();
+                    var space = StorageReport.Measure(store, job);
+                    foreach (var revision in space.Growth)
+                        Console.WriteLine($"{revision.Key} added {revision.Value:N0} bytes");
+                    Console.WriteLine($"{space.Logical:N0} logical bytes across published snapshots · {space.Stored:N0} stored bytes");
+                    Console.WriteLine(space.Saved >= 0 ? $"{space.Saved:N0} bytes saved" : $"{-space.Saved:N0} bytes overhead");
+                    if (roots.Length == 1)
+                        Console.WriteLine($"Estimated staging space: {Pack.EstimateScratch(roots[0], job):N0} bytes");
+                    break;
                 case ["restore", var manifest, var mount, var destination]:
                     Snapshot.Read(manifest).Restore(mount, destination);
                     break;
@@ -45,6 +55,7 @@ internal static class Command
                     Console.WriteLine("RomVaultCmd nkds mount   <verified.json> <empty-directory> [--gid <group-id>]");
                     Console.WriteLine("RomVaultCmd nkds verify  <manifest> <mount>");
                     Console.WriteLine("RomVaultCmd nkds health  <datastore> <mount> [--fresh]");
+                    Console.WriteLine("RomVaultCmd nkds space   <datastore> [<tree>]");
                     Console.WriteLine("RomVaultCmd nkds restore <manifest> <mount> <new-directory> [<relative-path>]");
                     return args is [] or ["help"] ? 0 : 2;
             }

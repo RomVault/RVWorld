@@ -9,6 +9,29 @@ namespace RVNkds;
 
 public sealed class Pack
 {
+    private const long BatchLimit = 4L * 1024 * 1024 * 1024;
+
+    // A batch may cross its limit by one whole file. Existing checkout links
+    // never go through staging. The manifest is written after the last batch.
+    public static long EstimateScratch(string root, NkdsJob job)
+    {
+        CheckDirectory(root);
+        long staged = 0, largest = 0, metadata = 1024;
+        int count = 0;
+        foreach (var item in Walk(new DirectoryInfo(root)))
+        {
+            job.Progress("Estimating scratch", count++, staged, item.FullName);
+            // Allow for JSON escaping, object identifiers, timestamps and sizes.
+            metadata = checked(metadata + 256 + 6L * Path.GetRelativePath(root, item.FullName).Length);
+            if (item is FileInfo file && !file.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                staged = checked(staged + file.Length);
+                largest = Math.Max(largest, file.Length);
+            }
+        }
+        return Math.Max(metadata, Math.Min(staged, checked(BatchLimit + largest)));
+    }
+
     private readonly Dictionary<string, Entry> _stored = new();
     private readonly byte[] _buffer = new byte[1024 * 1024];
     private readonly List<Entry> _entries = new();
@@ -92,7 +115,7 @@ public sealed class Pack
                 bytes += entry.Size;
                 count++;
             }
-            if (bytes >= 4L * 1024 * 1024 * 1024 || count >= 4096)
+            if (bytes >= BatchLimit || count >= 4096)
             {
                 Import(set, batch);
                 batch = scratch.Batch();
