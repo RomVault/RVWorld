@@ -20,6 +20,9 @@
     <Project Path="Libraries/RVIO/RVIO.csproj">
       <Platform Solution="*|x64" Project="X64" />
     </Project>
+    <Project Path="Libraries/RVNkds/RVNkds.csproj">
+      <Platform Solution="*|x64" Project="X64" />
+    </Project>
     <Project Path="Libraries/RVUtils/RVUtils.csproj">
       <Platform Solution="*|x64" Project="X64" />
     </Project>
