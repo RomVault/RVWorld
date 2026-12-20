@@ -26,6 +26,10 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] public partial string Scratch { get; set; }
     [ObservableProperty] public partial string Label { get; set; } = "";
     [ObservableProperty] public partial bool AutoSaveAfterFix { get; set; }
+    [ObservableProperty] public partial bool ReclaimAfterSave { get; set; }
+    [ObservableProperty] public partial bool ReconnectOnStartup { get; set; }
+    public bool CanReconnect => Owned || _saved.ReconnectOnStartup;
+    public bool LinkedRoot => _saved.Checkout != null && _saved.Root == Root;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore), nameof(HasDestination))]
     public partial string Destination { get; set; } = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore))]
@@ -71,11 +75,15 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         Scratch = _saved.Scratch ?? "";
         ScheduleIndex = Array.IndexOf(Intervals, _saved.HealthIntervalDays);
         AutoSaveAfterFix = _saved.AutoSaveAfterFix;
+        ReclaimAfterSave = _saved.ReclaimAfterSave && LinkedRoot;
+        ReconnectOnStartup = _saved.ReconnectOnStartup;
+        OnPropertyChanged(nameof(LinkedRoot));
     }
 
     [RelayCommand]
     private void EditFolders()
     {
+        OnPropertyChanged(nameof(CanReconnect));
         Configuring = true;
         Failed = false;
         Status = Owned ? "Disconnect before changing the datastore or mount folder." : "Keep the datastore and mount outside your ROM root.";
@@ -136,6 +144,13 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [RelayCommand] private Task Compare() => Run(ActionKind.Compare);
     [RelayCommand] private Task Restore() => Run(ActionKind.Restore);
     [RelayCommand] private Task Checkout() => Run(ActionKind.Checkout);
+
+    public Task ReconnectAsync()
+    {
+        if (!_saved.ReconnectOnStartup || _saved.Active == null || _saved.Root != Root)
+            return Task.CompletedTask;
+        return Run(ActionKind.Connect);
+    }
 
     public async Task<string?> SaveAfterFixAsync(IProgress<string> progress, CancellationToken cancellation)
     {
@@ -205,6 +220,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         Status = "Checking folders…";
         string? selected = Selected?.FileName;
         string store = Store;
+        bool reclaim = LinkedRoot && ReclaimAfterSave;
         string label = Label.Trim();
         string entry = Entry;
         bool partial = PartialRestore;
@@ -242,6 +258,8 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                 next = next with
                 {
                     HealthIntervalDays = Intervals[Math.Max(0, ScheduleIndex)],
+                    ReconnectOnStartup = ReconnectOnStartup && (next.ReconnectOnStartup ||
+                        (Owned && state.Store == next.Store && state.View == next.View && state.Executable == next.Executable)),
                     AutoSaveAfterFix = AutoSaveAfterFix
                 };
             if (action != ActionKind.Disconnect)
@@ -270,6 +288,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                     if (next.Scratch != null && !Directory.Exists(next.Scratch))
                         throw new IOException("Choose an existing temporary folder or leave it blank.");
                     next.CheckMountFolder();
+                    next = next.WithReclamation(reclaim);
                     if (next.Store != state.Store || next.Root != state.Root)
                         selected = null;
                 }
@@ -297,9 +316,22 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                         result = "Space measured. Select a saved snapshot to see how much it added.";
                         break;
                     case ActionKind.Connect:
+                        bool alreadyOwned = _session.Owned;
                         _session.Connect(state.Store, state.View, job);
-                        if (state.Checkout?.Available() == false)
-                            throw new IOException("The working copy or its revision is missing. Check the folders and remount the correct datastore.");
+                        try
+                        {
+                            state.CheckReclaimRoot();
+                            if (state.Active != null)
+                                Snapshot.ReadPublished(state.Manifest(state.Active), state.View);
+                            if (state.Checkout?.Available() == false)
+                                throw new IOException("The working copy or its revision is missing. Check the folders and remount the correct datastore.");
+                        }
+                        catch
+                        {
+                            if (!alreadyOwned && _session.Owned)
+                                _session.Disconnect();
+                            throw;
+                        }
                         result = "Connected to the read-only folder view.";
                         break;
                     case ActionKind.Save:

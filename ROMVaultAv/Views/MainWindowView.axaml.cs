@@ -23,6 +23,13 @@ public partial class MainWindowView : Window
         }
     }
 
+    protected override async void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (OperatingSystem.IsLinux() && DataContext is ViewModels.MainWindowViewModel model)
+            await model.CheckArchiveIfDue(startup: true);
+    }
+
     protected override async void OnClosing(WindowClosingEventArgs e)
     {
         var model = DataContext as ViewModels.MainWindowViewModel;

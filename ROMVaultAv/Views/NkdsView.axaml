@@ -62,9 +62,18 @@
                     </Grid>
                 </StackPanel>
                 <StackPanel Spacing="5">
+                    <CheckBox Content="Reconnect this mount when RV starts" IsChecked="{Binding ReconnectOnStartup, Mode=TwoWay}" IsEnabled="{Binding CanReconnect}"/>
+                    <TextBlock Classes="note" IsVisible="{Binding !CanReconnect}" Text="Connect with RV first to enable automatic reconnection. External mounts stay under your control."/>
+                </StackPanel>
+                <StackPanel Spacing="5">
                     <TextBlock Classes="section" Text="After repairs"/>
                     <CheckBox Content="Save and verify a snapshot after Fix ROMs" IsChecked="{Binding AutoSaveAfterFix, Mode=TwoWay}"/>
                     <TextBlock Classes="note" Text="Save your first snapshot manually. After a successful repair, RV and the CLI save changes under this ROM root. Verification reads the entire snapshot. Other directory mappings are excluded."/>
+                </StackPanel>
+                <StackPanel Spacing="5" IsVisible="{Binding LinkedRoot}">
+                    <TextBlock Classes="section" Text="Linked ROM root"/>
+                    <CheckBox Content="Replace local files with links after verifying a new snapshot" IsChecked="{Binding ReclaimAfterSave, Mode=TwoWay}"/>
+                    <TextBlock Classes="note" Text="Removes matching local copies to free space. You need the mount to read them. Keep a separate backup and stop other writers during the save."/>
                 </StackPanel>
                 <StackPanel Spacing="5">
                     <TextBlock Classes="section" Text="Automatic archive checks"/>

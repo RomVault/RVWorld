@@ -80,6 +80,8 @@ try
     Check(health.LastReport() == null);
     vm.EditFoldersCommand.Execute(null);
     vm.ScheduleIndex = 2;
+    Check(vm.CanReconnect && !vm.ReconnectOnStartup);
+    vm.ReconnectOnStartup = true;
     await vm.ApplyFoldersCommand.ExecuteAsync(null);
     Check(Workspace.Load(config).HealthIntervalDays == 7);
     await vm.CheckIfDue(DateTime.UtcNow);
@@ -93,12 +95,18 @@ try
     mapping.DirPath = At("working");
     await vm.RefreshCommand.ExecuteAsync(null);
     Check(vm.Root == At("working") && Workspace.Load(config).Checkout?.Manifest == first);
+    Check(vm.LinkedRoot && !vm.ReclaimAfterSave);
+    vm.EditFoldersCommand.Execute(null);
+    vm.ReclaimAfterSave = true;
+    await vm.ApplyFoldersCommand.ExecuteAsync(null);
     File.WriteAllText(At("working/two.bin"), "two");
     File.WriteAllText(At("working/duplicate.bin"), "two");
     vm.Label = "Second";
     await vm.SaveCommand.ExecuteAsync(null);
     Check(vm.Revisions.Count == 2 && vm.Selected?.Title == "Second" && vm.Published);
     Check(vm.BaseRevision.Contains("Second"));
+    Check(vm.Status.Contains("Relinked 2") && new FileInfo(At("working/two.bin")).LinkTarget != null &&
+        File.ReadAllText(At("working/two.bin")) == "two");
     await vm.CompareCommand.ExecuteAsync(null);
     Check(vm.Changes[0].Contains("Initial") && vm.Changes.Contains("Added · duplicate.bin") &&
         vm.Changes.Contains("Added · two.bin") && !vm.Changes.Any(line => line.Contains("one.bin")));
@@ -141,15 +149,23 @@ try
         throw new Exception("Scheduled check started an offline mount or lost its interval.");
     await reloaded.RefreshCommand.ExecuteAsync(null);
     Check(reloaded.Selected?.Title == "Second" && !Workspace.Load(config).Checkout.Available());
-    await reloaded.ConnectCommand.ExecuteAsync(null);
-    Check(!reloaded.Failed && Workspace.Load(config).Checkout.Available());
+    mapping.DirPath = At("source");
+    await reloaded.ReconnectAsync();
+    Check(!reloaded.Owned);
+    mapping.DirPath = At("working");
+    Make("mount/Directories");
+    await reloaded.ReconnectAsync();
+    Check(reloaded.Failed && !reloaded.Owned && Directory.Exists(At("mount/Directories")));
+    Directory.Move(At("mount/Directories"), At("wrong mount"));
+    await reloaded.ReconnectAsync();
+    Check(reloaded.Owned && !reloaded.Failed && Workspace.Load(config).Checkout.Available());
 
     // A changed mapping wins over the previous session's saved working path.
     mapping.DirPath = Make("new root");
     File.WriteAllText(At("new root/only.bin"), "fresh");
     await reloaded.SaveCommand.ExecuteAsync(null);
     var current = Workspace.Load(config);
-    if (reloaded.Failed || current.Root != mapping.DirPath ||
+    if (reloaded.Failed || current.ReclaimAfterSave || current.Root != mapping.DirPath ||
         Snapshot.Read(current.Manifest(current.Active)).Entries.Single().Path != "only.bin")
         throw new Exception("Saved the stale ROM root.");
 

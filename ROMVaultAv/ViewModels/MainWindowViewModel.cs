@@ -259,13 +259,15 @@ public partial class MainWindowViewModel : ViewModelBase
 
     internal NkdsViewModel? Nkds { get; private set; }
 
-    internal async Task CheckArchiveIfDue()
+    internal async Task CheckArchiveIfDue(bool startup = false)
     {
         try
         {
             if (Nkds == null && File.Exists(Workspace.ProfilePath))
                 Nkds = new NkdsViewModel(Workspace.ProfilePath);
-            if (Nkds != null)
+            if (startup && Nkds != null)
+                await Nkds.ReconnectAsync();
+            else if (Nkds != null)
                 await Nkds.CheckIfDue(DateTime.UtcNow);
         }
         catch (Exception ex)

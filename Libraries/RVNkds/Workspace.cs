@@ -27,6 +27,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     public bool AutoSaveAfterFix { get; init; }
     public string ReclaimRootId { get; init; }
     [JsonIgnore] public bool ReclaimAfterSave => ReclaimRootId != null;
+    public bool ReconnectOnStartup { get; init; }
     [JsonIgnore] public WorkingCopy Checkout => Copies.FirstOrDefault(c => c.Root == Root);
 
     public Workspace WithReclamation(bool enabled)
@@ -120,6 +121,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         {
             Copies = Copies,
             HealthIntervalDays = Store == store ? HealthIntervalDays : 0,
+            ReconnectOnStartup = Store == store && View == view && Executable == executable && ReconnectOnStartup,
             AutoSaveAfterFix = same && AutoSaveAfterFix,
             ReclaimRootId = same && copy != null ? ReclaimRootId : null
         };
