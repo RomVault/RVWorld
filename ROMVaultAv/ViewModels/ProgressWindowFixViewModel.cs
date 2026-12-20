@@ -5,6 +5,8 @@ using RomVaultCore;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Threading;
+using System.Threading.Tasks;
 using static RomVaultAv.ViewModels.ProgressWindowViewModel;
 
 namespace RomVaultAv.ViewModels;
@@ -46,6 +48,10 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
     /// True once the job has finished and the window is only waiting for the user to press Close.
     /// </summary>
     public bool IsDone => _bDone;
+    public Func<IProgress<string>, CancellationToken, Task<string?>>? AfterFix { get; set; }
+    private CancellationTokenSource? _save;
+
+    [ObservableProperty] public partial bool Saving { get; set; }
 
 
     [RelayCommand]
@@ -59,7 +65,10 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
 
         ButtonText = "Cancelling";
         ButtonEnabled = false;
-        _thWrk?.Cancel();
+        if (_save != null)
+            _save.Cancel();
+        else
+            _thWrk?.Cancel();
     }
 
     private bool _bDone;
@@ -189,12 +198,50 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
         Dispatcher.UIThread.Post(UIRunWorkerCompleted);
     }
 
-    private void UIRunWorkerCompleted()
+    private async void UIRunWorkerCompleted()
     {
         _flushTimer?.Stop();
         FlushPendingRows();
 
-        if (!_closeOnExit)
+        bool review = false;
+        if (AfterFix != null && _thWrk?.CancellationPending == false)
+        {
+            using var cancel = new CancellationTokenSource();
+            _save = cancel;
+            var updates = new Progress<string>(message =>
+            {
+                if (_save != cancel || cancel.IsCancellationRequested)
+                    return;
+                Saving = true;
+                Title = "Saving NKDS snapshot";
+                Line1 = message;
+                ButtonText = "Stop save";
+            });
+            try
+            {
+                string? status = await AfterFix(updates, cancel.Token);
+                if (status != null)
+                {
+                    Title = "Fixes complete";
+                    Line1 = status;
+                }
+            }
+            catch (Exception ex)
+            {
+                review = true;
+                Title = "Fixes complete · Check NKDS Snapshots";
+                Line1 = ex is OperationCanceledException
+                    ? "Snapshot stopped. Repairs remain on disk. Check NKDS Snapshots for a pending save."
+                    : $"Repairs remain on disk. {ex.Message}";
+            }
+            finally
+            {
+                Saving = false;
+                _save = null;
+            }
+        }
+
+        if (!_closeOnExit || review)
         {
             ButtonText = "Close";
             ButtonEnabled = true;

@@ -25,6 +25,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] public partial string Executable { get; set; }
     [ObservableProperty] public partial string Scratch { get; set; }
     [ObservableProperty] public partial string Label { get; set; } = "";
+    [ObservableProperty] public partial bool AutoSaveAfterFix { get; set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore), nameof(HasDestination))]
     public partial string Destination { get; set; } = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore))]
@@ -68,6 +69,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         Executable = _saved.Executable;
         Scratch = _saved.Scratch ?? "";
         ScheduleIndex = Array.IndexOf(Intervals, _saved.HealthIntervalDays);
+        AutoSaveAfterFix = _saved.AutoSaveAfterFix;
     }
 
     [RelayCommand]
@@ -131,6 +133,36 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [RelayCommand] private Task Inspect() => Run(ActionKind.Inspect);
     [RelayCommand] private Task Restore() => Run(ActionKind.Restore);
     [RelayCommand] private Task Checkout() => Run(ActionKind.Checkout);
+
+    public async Task<string?> SaveAfterFixAsync(IProgress<string> progress, CancellationToken cancellation)
+    {
+        var state = Workspace.Load(_profile);
+        if (state?.AutoSaveAfterFix != true)
+            return null;
+
+        await PauseScheduledCheck();
+        if (Busy || (_session.Owned && (_saved.Store != state.Store || _saved.View != state.View)))
+            throw new IOException("Check the active mount in NKDS Snapshots before saving.");
+
+        string root = Root;
+        Busy = true;
+        try
+        {
+            return await Task.Run(() => state.SaveAfterFix(root, _session, saved =>
+            {
+                saved.Write(_profile);
+                state = saved;
+            }, progress.Report, cancellation, DatVersions.Loaded));
+        }
+        finally
+        {
+            // Verification may have been interrupted after the pending name was persisted.
+            _saved = state;
+            Selected = null;
+            LoadFolders();
+            Busy = false;
+        }
+    }
 
     [RelayCommand]
     private void Cancel()
@@ -203,7 +235,11 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
             var next = action is ActionKind.Disconnect or ActionKind.Scheduled
                 ? state : state.Configure(store, View, Root, Executable, Scratch);
             if (action == ActionKind.ApplyFolders)
-                next = next with { HealthIntervalDays = Intervals[Math.Max(0, ScheduleIndex)] };
+                next = next with
+                {
+                    HealthIntervalDays = Intervals[Math.Max(0, ScheduleIndex)],
+                    AutoSaveAfterFix = AutoSaveAfterFix
+                };
             if (action != ActionKind.Disconnect)
                 store = next.Store;
             var job = new NkdsJob

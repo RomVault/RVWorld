@@ -22,8 +22,8 @@
     <Grid
         ColumnDefinitions="*,100"
         RowDefinitions="30,34,*">
-        <TextBlock Text="{Binding Line1}" Grid.ColumnSpan="2" Margin="10,0,10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-        <ProgressBar Grid.Row="1" Height="23" Minimum="0" Maximum="{Binding Progress1Max}" Margin="10,0,0,0" Value="{Binding Progress1Value}"  VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Line1}" ToolTip.Tip="{Binding Line1}" Grid.ColumnSpan="2" Margin="10,0,10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <ProgressBar Grid.Row="1" Height="23" Minimum="0" Maximum="{Binding Progress1Max}" Margin="10,0,0,0" Value="{Binding Progress1Value}" IsIndeterminate="{Binding Saving}" VerticalAlignment="Center"/>
         <Button Grid.Row="1" Grid.Column="1" Content="{Binding ButtonText}" IsEnabled="{Binding ButtonEnabled}" IsCancel="True" Command="{Binding CancelCommand}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
 
         <DataGrid x:Name="FixDataGrid"

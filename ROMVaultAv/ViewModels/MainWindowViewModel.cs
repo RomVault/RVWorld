@@ -669,7 +669,18 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void FixFiles(bool closeOnExit = false, EventHandler? onClosed = null)
     {
-        FixFilesWindow = new ProgressWindowFix(CheckWorkingCopies(Fix.PerformFixes), Finish, closeOnExit);
+        var result = FixResult.Failed;
+        FixFilesWindow = new ProgressWindowFix(CheckWorkingCopies(worker => result = Fix.Run(worker)), Finish, closeOnExit);
+        if (OperatingSystem.IsLinux() && FixFilesWindow.DataContext is ProgressWindowFixViewModel progress)
+        {
+            progress.AfterFix = async (updates, cancellation) =>
+            {
+                if (result != FixResult.Changed || !File.Exists(Workspace.ProfilePath))
+                    return null;
+                Nkds ??= new NkdsViewModel(Workspace.ProfilePath);
+                return await Nkds.SaveAfterFixAsync(updates, cancellation);
+            };
+        }
         if (onClosed is not null)
             FixFilesWindow.Closed += onClosed;
         Start();

@@ -62,6 +62,11 @@
                     </Grid>
                 </StackPanel>
                 <StackPanel Spacing="5">
+                    <TextBlock Classes="section" Text="After repairs"/>
+                    <CheckBox Content="Save and verify a snapshot after Fix ROMs" IsChecked="{Binding AutoSaveAfterFix, Mode=TwoWay}"/>
+                    <TextBlock Classes="note" Text="Save your first snapshot manually. After a successful repair, RV and the CLI save changes under this ROM root. Verification reads the entire snapshot. Other directory mappings are excluded."/>
+                </StackPanel>
+                <StackPanel Spacing="5">
                     <TextBlock Classes="section" Text="Automatic archive checks"/>
                     <ComboBox SelectedIndex="{Binding ScheduleIndex, Mode=TwoWay}" MinWidth="180">
                         <ComboBoxItem Content="Off"/>
@@ -136,6 +141,7 @@
                                     ToolTip.Tip="Save the entire ROM root and read back all referenced bytes. Earlier snapshots stay available."/>
                         </Grid>
                         <TextBlock Classes="note" Text="{Binding BaseRevision}" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                        <TextBlock Classes="note" IsVisible="{Binding AutoSaveAfterFix}" Text="Automatic snapshots after Fix ROMs are on for this root."/>
                     </StackPanel>
                 </Border>
                 <Grid Grid.Row="3" ColumnDefinitions="43*,57*" ColumnSpacing="18" MinHeight="285" Margin="0,6,0,0">
