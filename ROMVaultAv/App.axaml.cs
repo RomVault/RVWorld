@@ -73,6 +73,9 @@ namespace RomVaultAv
             // MIA add-in hooks (as in the WinForms Program.Main): report found MIA files, and re-apply MIA after a DAT update.
             RomVaultCore.RvDB.RvFile.sendMIA += Extensions.MIA.SendMIAFound;
             RomVaultCore.ReadDat.DatUpdate.UpdateMIAExternal += Extensions.MIA.UpdateMIA;
+
+            RomVaultCore.ReportError.Dialog += Helper.MessageBox.Show;
+            RomVaultCore.ReportError.ErrorForm += message => Helper.MessageBox.Show(message, "RomVault Error");
             RomVaultCore.ReportError.SendErrorMessageExternalLink += Extensions.ExtHelper.SendErrorMessage;
             SettingsViewModel.KeyValidator = Extensions.ExtHelper.ValidateKey;
 
