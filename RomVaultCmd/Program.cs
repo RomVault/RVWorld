@@ -22,6 +22,12 @@ namespace RomVaultCmd
 
         static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "nkds")
+            {
+                Environment.ExitCode = Nkds.Command.Run(args[1..]);
+                return;
+            }
+
             if (args.Length == 0)
             {
                 ShowHelp();
@@ -98,6 +104,7 @@ namespace RomVaultCmd
             Console.WriteLine("");
             Console.WriteLine("Options:");
             Console.WriteLine("");
+            Console.WriteLine("nkds help    : NKDS snapshots (experimental, Linux)");
             Console.WriteLine("-help    -?  : Show this help");
             Console.WriteLine("-update  -u  : Update DATs");
             Console.WriteLine("-scan    -s  : Scan ROMs");
