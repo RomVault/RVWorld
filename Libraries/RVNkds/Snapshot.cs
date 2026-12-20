@@ -74,10 +74,10 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
         return snapshot;
     }
 
-    public void CheckMounted(string manifest, string mount)
+    public void CheckMounted(string manifest, string mount, CancellationToken cancellation = default)
     {
         string embedded = Path.Combine(mount, "Directories", Id, Path.GetFileNameWithoutExtension(manifest) + ".pending");
-        if (Hash(embedded) != Path.GetFileNameWithoutExtension(manifest))
+        if (Hash(embedded, cancellation) != Path.GetFileNameWithoutExtension(manifest))
             throw new InvalidDataException("Mounted manifest checksum mismatch.");
     }
 
@@ -85,7 +85,7 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
     {
         job ??= new NkdsJob();
         job.Cancellation.ThrowIfCancellationRequested();
-        CheckMounted(manifest, mount);
+        CheckMounted(manifest, mount, job.Cancellation);
         var verified = new HashSet<(string, string, long)>();
         long bytes = 0;
         foreach (var e in Entries)

@@ -22,6 +22,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     }
 
     public WorkingCopy[] Copies { get; init; } = [];
+    public int HealthIntervalDays { get; init; }
     [JsonIgnore] public WorkingCopy Checkout => Copies.FirstOrDefault(c => c.Root == Root);
 
     public void CheckMappings(IEnumerable<string> paths)
@@ -47,6 +48,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         if (saved == null || !Path.IsPathFullyQualified(saved.Store) || !Path.IsPathFullyQualified(saved.View) ||
             (saved.Active != null && (!Revision.IsManifest(saved.Active) || !saved.Active.EndsWith(".json"))) ||
             (saved.Pending != null && (!Revision.IsManifest(saved.Pending) || !saved.Pending.EndsWith(".pending"))) ||
+            saved.HealthIntervalDays is not (0 or 1 or 7 or 30) ||
             saved.Copies == null || saved.Copies.Any(c => !Path.IsPathFullyQualified(c.Root) ||
                 !Path.IsPathFullyQualified(c.View) || !Guid.TryParseExact(c.Image, "N", out _) ||
                 !Revision.IsManifest(c.Manifest) || !c.Manifest.EndsWith(".json")))
@@ -92,7 +94,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         if (copy != null && (copy.View != view || copy.Store != store))
             throw new IOException("This checkout uses absolute links. Keep its datastore and mount path or use a different working folder.");
         return new Workspace(store, view, root, executable, scratch, same ? Active : copy?.Manifest, same ? Pending : null)
-            { Copies = Copies };
+            { Copies = Copies, HealthIntervalDays = Store == store ? HealthIntervalDays : 0 };
     }
 
     private static string Normalize(string path)
