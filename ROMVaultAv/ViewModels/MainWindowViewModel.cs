@@ -259,6 +259,22 @@ public partial class MainWindowViewModel : ViewModelBase
 
     internal NkdsViewModel? Nkds { get; private set; }
 
+    internal async Task CheckArchiveIfDue()
+    {
+        try
+        {
+            if (Nkds == null && File.Exists(Workspace.ProfilePath))
+                Nkds = new NkdsViewModel(Workspace.ProfilePath);
+            if (Nkds != null)
+                await Nkds.CheckIfDue(DateTime.UtcNow);
+        }
+        catch (Exception ex)
+        {
+            // A broken profile is also reported when opening the manager.
+            System.Diagnostics.Trace.TraceError(ex.Message);
+        }
+    }
+
     // Check on the worker thread. A stale FUSE mount can block on network I/O.
     private static WorkerStart CheckWorkingCopies(WorkerStart start) => worker =>
     {

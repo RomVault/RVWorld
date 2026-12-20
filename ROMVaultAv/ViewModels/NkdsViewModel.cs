@@ -67,6 +67,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         View = _saved.View;
         Executable = _saved.Executable;
         Scratch = _saved.Scratch ?? "";
+        ScheduleIndex = Array.IndexOf(Intervals, _saved.HealthIntervalDays);
     }
 
     [RelayCommand]
@@ -106,6 +107,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(Published));
         OnPropertyChanged(nameof(Pending));
+        OnPropertyChanged(nameof(RevisionGrowth));
     }
 
     partial void OnEntryChanged(string value)
@@ -137,7 +139,11 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         Status = "Stopping after the current I/O operation or NKDS batch finishes…";
     }
 
-    private enum ActionKind { ApplyFolders, Refresh, Connect, Disconnect, Save, Verify, Inspect, Restore, Checkout }
+    private enum ActionKind
+    {
+        ApplyFolders, Refresh, Connect, Disconnect, Save, Verify, Inspect, Restore, Checkout,
+        Health, FreshHealth, Scheduled, Measure
+    }
 
     private static string Size(long bytes)
     {
@@ -175,6 +181,10 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         string? failure = null;
         bool available = false;
         long storeBytes = 0;
+        StorageReport? storage = null;
+        long? scratchBytes = null;
+        HealthReport? report = null;
+        bool checking = action is ActionKind.Health or ActionKind.FreshHealth or ActionKind.Scheduled;
         IReadOnlyList<Revision> history = [];
         IProgress<string> progress = new Progress<string>(message =>
         {
@@ -190,7 +200,10 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
 
         try
         {
-            var next = action == ActionKind.Disconnect ? state : state.Configure(store, View, Root, Executable, Scratch);
+            var next = action is ActionKind.Disconnect or ActionKind.Scheduled
+                ? state : state.Configure(store, View, Root, Executable, Scratch);
+            if (action == ActionKind.ApplyFolders)
+                next = next with { HealthIntervalDays = Intervals[Math.Max(0, ScheduleIndex)] };
             if (action != ActionKind.Disconnect)
                 store = next.Store;
             var job = new NkdsJob
@@ -225,6 +238,24 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
 
                 switch (action)
                 {
+                    case ActionKind.Health:
+                    case ActionKind.FreshHealth:
+                    case ActionKind.Scheduled:
+                        if (action != ActionKind.Scheduled)
+                            _session.Connect(state.Store, state.View, job);
+                        report = new ArchiveHealth(state.Store, state.View, _profile)
+                            .Check(job, action == ActionKind.FreshHealth);
+                        if (!report.Healthy)
+                            failure = "Archive issues found. Open Archive health to see the affected snapshots and sets.";
+                        else
+                            result = $"Checked {report.Objects:N0} distinct objects. No issues found.";
+                        break;
+                    case ActionKind.Measure:
+                        storage = StorageReport.Measure(state.Store, job);
+                        if (Directory.Exists(state.Root))
+                            scratchBytes = Pack.EstimateScratch(state.Root, job);
+                        result = "Space measured. Select a saved snapshot to see how much it added.";
+                        break;
                     case ActionKind.Connect:
                         _session.Connect(state.Store, state.View, job);
                         if (state.Checkout?.Available() == false)
@@ -274,7 +305,10 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         }
         catch (OperationCanceledException)
         {
-            failure = "Cancelled. Any unpublished revision stays pending. Partial output is kept separate.";
+            if (checking)
+                _retryAfter = DateTime.UtcNow.AddDays(state.HealthIntervalDays);
+            failure = checking ? "Health check paused. Choose Check or resume to continue."
+                : "Cancelled. Any unpublished revision stays pending. Partial output is kept separate.";
         }
         catch (Exception ex)
         {
@@ -285,7 +319,12 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
 
         try
         {
+            bool storeChanged = _saved.Store != state.Store;
             _saved = state;
+            if (storeChanged || action is ActionKind.Save or ActionKind.Verify or ActionKind.Refresh or ActionKind.Measure)
+                ShowStorage(storage, scratchBytes);
+            if (storeChanged)
+                ShowHealth(null);
             if (action == ActionKind.ApplyFolders && failure != null)
                 return;
             if (state.Store == store && action != ActionKind.Disconnect && failure == null)
@@ -298,12 +337,16 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                 available = MountSession.Available(state.View);
                 _ready = state.Checkout?.Available() == true;
                 if (state.Store == store && !string.IsNullOrEmpty(store))
+                {
                     history = Revision.List(state.Store, out storeBytes);
+                    report ??= new ArchiveHealth(state.Store, state.View, _profile).LastReport();
+                }
             });
             StoreSize = storeBytes > 0 ? $"Store · {Size(storeBytes)}" : "";
             // Replacing an unchanged list clears the ListBox selection and the user's restore choices.
             if (!Revisions.SequenceEqual(history))
                 Revisions = history;
+            ShowHealth(report);
             Selected = history.FirstOrDefault(r => r.FileName == selected) ??
                        history.FirstOrDefault(r => r.FileName == state.Pending) ??
                        history.FirstOrDefault(r => r.FileName == state.Active) ?? history.FirstOrDefault();

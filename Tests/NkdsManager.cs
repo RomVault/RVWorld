@@ -62,6 +62,8 @@ try
     vm.View = At("mount");
     await vm.ApplyFoldersCommand.ExecuteAsync(null);
     Check(!vm.Configuring && vm.HasProfile && !vm.HasHistory);
+    await vm.MeasureCommand.ExecuteAsync(null);
+    Check(vm.SpaceSummary.Contains("staging"));
     vm.EditFoldersCommand.Execute(null);
     vm.Store = At("other");
     vm.CancelFoldersCommand.Execute(null);
@@ -73,6 +75,18 @@ try
     await vm.SaveCommand.ExecuteAsync(null);
     Check(vm.Published && vm.Selected?.Title == "Initial" && vm.Owned && vm.Store == At("store"));
     string first = vm.Selected!.FileName;
+    var health = new ArchiveHealth(vm.Store, vm.View, config);
+    await vm.CheckIfDue(DateTime.UtcNow);
+    Check(health.LastReport() == null);
+    vm.EditFoldersCommand.Execute(null);
+    vm.ScheduleIndex = 2;
+    await vm.ApplyFoldersCommand.ExecuteAsync(null);
+    Check(Workspace.Load(config).HealthIntervalDays == 7);
+    await vm.CheckIfDue(DateTime.UtcNow);
+    Check(health.LastReport().Healthy && !vm.HasIssues);
+    DateTime completed = health.LastReport().CompletedUtc;
+    await vm.CheckIfDue(completed.AddDays(1));
+    Check(health.LastReport().CompletedUtc == completed);
     vm.Destination = At("working");
     await vm.CheckoutCommand.ExecuteAsync(null);
     Check(vm.Root == At("source") && Workspace.Load(config).Root == At("source"));
@@ -85,9 +99,25 @@ try
     await vm.SaveCommand.ExecuteAsync(null);
     Check(vm.Revisions.Count == 2 && vm.Selected?.Title == "Second" && vm.Published);
     Check(vm.BaseRevision.Contains("Second"));
+    Check(vm.HealthSummary.Contains("Snapshot list changed"));
     await vm.InspectCommand.ExecuteAsync(null);
     Check(vm.Paths.SequenceEqual(new string[] { "duplicate.bin", "one.bin", "two.bin" }));
     Check(vm.Summary == "3 files · 9 B logical · 6 B unique" && vm.StoreSize == "Store · 2 KiB");
+    string shared = File.ResolveLinkTarget(At("working/one.bin"), false)!.FullName;
+    File.WriteAllText(shared, "bad");
+    await vm.CheckIfDue(completed.AddDays(8));
+    if (!vm.Failed || vm.Issues.Length != 2 || !vm.HasIssues)
+        throw new Exception("Scheduled check missed damage to a shared object.");
+    File.WriteAllText(shared, "one");
+    await vm.StartFreshCommand.ExecuteAsync(null);
+    Check(!vm.HasIssues && vm.HealthSummary.Contains("No issues"));
+    var background = vm.CheckIfDue(DateTime.UtcNow.AddDays(30));
+    await vm.PauseScheduledCheck();
+    if (vm.Busy || !background.IsCompleted || !health.LastReport().Healthy ||
+        (vm.Failed && !vm.Status.Contains("paused")))
+        throw new Exception("A background check failed to drain cleanly on exit.");
+    await vm.CheckHealthCommand.ExecuteAsync(null);
+    Check(!vm.HasIssues);
     vm.Destination = At("output");
     vm.PartialRestore = true;
     Check(!vm.CanRestore);
@@ -103,6 +133,9 @@ try
     await vm.DisconnectCommand.ExecuteAsync(null);
     Check(!vm.Owned);
     using var reloaded = new NkdsViewModel(config);
+    await reloaded.CheckIfDue(DateTime.UtcNow.AddDays(9));
+    if (reloaded.Owned || !reloaded.Failed || reloaded.ScheduleIndex != 2)
+        throw new Exception("Scheduled check started an offline mount or lost its interval.");
     await reloaded.RefreshCommand.ExecuteAsync(null);
     Check(reloaded.Selected?.Title == "Second" && !Workspace.Load(config).Checkout.Available());
     await reloaded.ConnectCommand.ExecuteAsync(null);
