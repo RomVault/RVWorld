@@ -14,6 +14,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     string Active = null, string Pending = null)
 {
     public static readonly string ProfilePath = Path.Combine("config", "Nkds.json");
+    public static bool Supported => OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
 
     // Keep track of links even while the manager is pointed at a different folder.
     public sealed record WorkingCopy(string Root, string Store, string View, string Manifest, string Image)
@@ -111,7 +112,8 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
             if (root != null)
                 Separate(scratch, root);
         }
-        if (executable != "nkds" && !Path.IsPathFullyQualified(executable))
+        if (executable != "nkds" && !(OperatingSystem.IsWindows() && NkdsPaths.Same(executable, "nkds.exe")) &&
+            !Path.IsPathFullyQualified(executable))
             throw new IOException("Choose the absolute path to the nkds executable or use nkds from PATH.");
         bool same = NkdsPaths.Same(Store, store) && NkdsPaths.Same(Root, root);
         var copy = Copies.FirstOrDefault(c => NkdsPaths.Same(c.Root, root));
@@ -150,13 +152,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         return Path.Combine(Store, name);
     }
 
-    public void CheckMountFolder()
-    {
-        if (!Directory.Exists(View))
-            throw new DirectoryNotFoundException("Choose an existing local mount folder first.");
-        if (!MountSession.Available(View) && Directory.EnumerateFileSystemEntries(View).Any())
-            throw new IOException("The mount folder must be empty or contain an NKDS filesystem view.");
-    }
+    public void CheckMountFolder() => MountSession.CheckMountPoint(View);
 
     public Workspace PackRevision(MountSession session, NkdsJob job, string label, bool skipUnchanged = false)
     {

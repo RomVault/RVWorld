@@ -11,8 +11,8 @@ internal static class Command
     {
         try
         {
-            if (!OperatingSystem.IsLinux())
-                throw new PlatformNotSupportedException("NKDS snapshots currently support Linux only.");
+            if (!Workspace.Supported)
+                throw new PlatformNotSupportedException("NKDS snapshots need a supported desktop filesystem.");
 
             switch (args)
             {
@@ -26,6 +26,8 @@ internal static class Command
                     Snapshot.ReadPublished(manifest, mount).Restore(mount, destination, checkout: true);
                     break;
                 case ["mount", var manifest, var target, .. var options] when options is [] or ["--gid", _]:
+                    if (!OperatingSystem.IsLinux())
+                        throw new PlatformNotSupportedException("Run the optional FUSE server on Linux. Use NKit's nkds mount -fs for the local archive view.");
                     Mount.Run(manifest, target, options.Length == 0 ? null : options[1]);
                     break;
                 case ["verify", var manifest, var mount]:
@@ -56,7 +58,8 @@ internal static class Command
                 default:
                     Console.WriteLine("RomVaultCmd nkds pack    <tree> <existing-datastore-directory> [<base.json> <mount>]");
                     Console.WriteLine("RomVaultCmd nkds checkout <verified.json> <mount> <new-directory>");
-                    Console.WriteLine("RomVaultCmd nkds mount   <verified.json> <empty-directory> [--gid <group-id>]");
+                    if (OperatingSystem.IsLinux())
+                        Console.WriteLine("RomVaultCmd nkds mount   <verified.json> <empty-directory> [--gid <group-id>]");
                     Console.WriteLine("RomVaultCmd nkds verify  <manifest> <mount>");
                     Console.WriteLine("RomVaultCmd nkds health  <datastore> <mount> [--fresh]");
                     Console.WriteLine("RomVaultCmd nkds diff    <previous.json> <current.json>");

@@ -18,6 +18,21 @@ public sealed class MountSession : IDisposable
     public static bool Available(string view) =>
         !string.IsNullOrEmpty(view) && Directory.Exists(Path.Combine(view, "Directories"));
 
+    internal static void CheckMountPoint(string view)
+    {
+        if (Available(view))
+            return;
+        if (OperatingSystem.IsWindows())
+        {
+            if (view.Length != 3 || !char.IsAsciiLetter(view[0]) || view[1] != ':' || view[2] != '\\' ||
+                Environment.GetLogicalDrives().Contains(view, StringComparer.OrdinalIgnoreCase))
+                throw new IOException(@"Choose an unused drive such as N:\ or an existing NKDS filesystem view.");
+            return;
+        }
+        if (!Directory.Exists(view) || Directory.EnumerateFileSystemEntries(view).Any())
+            throw new IOException("Choose an empty local mount folder or an existing NKDS filesystem view.");
+    }
+
     public void Connect(string store, string view, NkdsJob job)
     {
         job.Cancellation.ThrowIfCancellationRequested();
@@ -31,8 +46,7 @@ public sealed class MountSession : IDisposable
             throw new DirectoryNotFoundException(store);
         if (!Directory.EnumerateFileSystemEntries(store).Any())
             throw new IOException("The datastore is empty. Save your first revision to create the NKDS set.");
-        if (!Directory.Exists(view) || Directory.EnumerateFileSystemEntries(view).Any())
-            throw new IOException("Choose an empty local mount folder or an existing NKDS filesystem view.");
+        CheckMountPoint(view);
 
         _process?.Dispose();
         _process = null;
@@ -43,6 +57,7 @@ public sealed class MountSession : IDisposable
         _process = Process.Start(new ProcessStartInfo(job.Executable)
         {
             ArgumentList = { "mount", "--datastore", store, "--mount", view, "-fs" },
+            CreateNoWindow = true,
             UseShellExecute = false,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

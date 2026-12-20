@@ -194,7 +194,7 @@ namespace RomVaultCmd
                     Environment.ExitCode = 1;
                     return;
                 }
-                if (result != FixResult.Changed || !OperatingSystem.IsLinux())
+                if (result != FixResult.Changed || !Workspace.Supported)
                     return;
 
                 var profile = Workspace.Load(Workspace.ProfilePath);
@@ -218,7 +218,7 @@ namespace RomVaultCmd
 
         private static bool WorkingCopiesAvailable()
         {
-            if (!OperatingSystem.IsLinux())
+            if (!Workspace.Supported)
                 return true;
             try
             {

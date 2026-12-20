@@ -266,6 +266,7 @@ public sealed class Pack
         _job.Report(release ? "Writing a new batch to NKDS" : "Saving the recovery manifest");
         using var process = Process.Start(new ProcessStartInfo(_job.Executable)
         {
+            CreateNoWindow = true,
             UseShellExecute = false,
             ArgumentList = { "adddir", "--datastore", set, batch.FullName }
         });
