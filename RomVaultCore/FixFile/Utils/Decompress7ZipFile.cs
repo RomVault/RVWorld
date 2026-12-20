@@ -206,7 +206,9 @@ namespace RomVaultCore.FixFile.Utils
                     tsha1 = new ThreadSHA1();
                 }
 
-                int errorCode = FileStream.OpenFileWrite(filenameOut, FileStream.BufSizeMax, out Stream writeStream);
+                // A single write already contains the entire entry.
+                int writeBufferSize = unCompressedSize <= BufferSize ? 1 : FileStream.BufSizeMax;
+                int errorCode = FileStream.OpenFileWrite(filenameOut, writeBufferSize, out Stream writeStream);
 
                 ulong sizetogo = unCompressedSize;
                 while (sizetogo > 0)
