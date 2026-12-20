@@ -33,12 +33,14 @@ namespace RomVaultCore.FixFile.Utils
                 {
                     Debug.WriteLine("Deleting directory: " + fullPath);
                     if (Directory.Exists(fullPath))
+                    {
                         Directory.Delete(fullPath);
+                        Report.Changed = true;
+                    }
                 }
                 catch (Exception e)
                 {
-                    //need to report this to an error window
-                    Debug.WriteLine(e.ToString());
+                    Report.ReportProgress(new bgwShowError(fullPath, e.Message));
                 }
             }
 

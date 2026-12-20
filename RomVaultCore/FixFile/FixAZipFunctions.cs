@@ -146,6 +146,7 @@ namespace RomVaultCore.FixFile
 
 
             File.Move(fixZipFullName, toSortFullName);
+            Report.Changed = true;
             FileInfo toSortCorruptFile = new FileInfo(toSortFullName);
 
             RvFile toSortCorruptGame = new RvFile(FileType.Zip)

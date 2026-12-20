@@ -101,6 +101,7 @@ namespace RomVaultCore.FixFile
             try
             {
                 File.Move(sourceFullName, fixFile.FullName);
+                Report.Changed = true;
             }
             catch (System.Exception ex)
             {
@@ -135,6 +136,7 @@ namespace RomVaultCore.FixFile
                 try
                 {
                     File.Delete(filename);
+                    Report.Changed = true;
                 }
                 catch (System.Exception ex)
                 {

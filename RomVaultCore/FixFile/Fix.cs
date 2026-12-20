@@ -14,9 +14,13 @@ using RVIO;
 
 namespace RomVaultCore.FixFile
 {
+    public enum FixResult { Failed, Cancelled, Unchanged, Changed }
+
     public static class Fix
     {
-        public static void PerformFixes(ThreadWorker thWrk)
+        public static void PerformFixes(ThreadWorker thWrk) => Run(thWrk);
+
+        public static FixResult Run(ThreadWorker thWrk)
         {
             try
             {
@@ -29,9 +33,10 @@ namespace RomVaultCore.FixFile
 
                 if (!Report.Set(thWrk))
                 {
-                    return;
+                    return FixResult.Failed;
                 }
-
+                if (thWrk.CancellationPending)
+                    return FixResult.Cancelled;
 
                 Report.ReportProgress(new bgwText("Fixing Files"));
 
@@ -46,28 +51,40 @@ namespace RomVaultCore.FixFile
                 Report.ReportProgress(new bgwSetRange(totalFixes));
 
                 List<RvFile> fileProcessQueue = new List<RvFile>();
+                ReturnCode returnCode = ReturnCode.Good;
 
                 for (int i = 0; i < DB.DirRoot.ChildCount; i++)
                 {
+                    if (thWrk.CancellationPending)
+                        break;
                     RvFile tdir = DB.DirRoot.Child(i);
-                    ReturnCode returnCode = FixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
+                    returnCode = FixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
                     if (returnCode != ReturnCode.Good && returnCode != ReturnCode.Cancel)
                     {
                         RepairStatus.ReportStatusReset();
                         break;
                     }
 
-                    if (Report.CancellationPending())
+                    if (returnCode == ReturnCode.Cancel || Report.CancellationPending())
                     {
                         break;
                     }
                 }
 
                 Report.ReportProgress(new bgwText("Updating Cache"));
-                DB.Write();
+                bool saved = DB.TryWrite();
+                if (returnCode == ReturnCode.Cancel || thWrk.CancellationPending)
+                {
+                    Report.ReportProgress(new bgwText("Fixes cancelled"));
+                    return FixResult.Cancelled;
+                }
+                if (!saved || returnCode != ReturnCode.Good || Report.HasErrors)
+                {
+                    Report.ReportProgress(new bgwText("Fixes ended with errors"));
+                    return FixResult.Failed;
+                }
                 Report.ReportProgress(new bgwText("Complete"));
-
-                Report.Set(null);
+                return totalFixed > 0 || Report.Changed ? FixResult.Changed : FixResult.Unchanged;
             }
             catch (Exception exc)
             {
@@ -76,9 +93,11 @@ namespace RomVaultCore.FixFile
                 Report.ReportProgress(new bgwText("Updating Cache"));
 
                 DB.Write();
-                Report.ReportProgress(new bgwText("Complete"));
-
-
+                Report.ReportProgress(new bgwText("Fixes ended with errors"));
+                return FixResult.Failed;
+            }
+            finally
+            {
                 Report.Set(null);
             }
         }
@@ -220,6 +239,7 @@ namespace RomVaultCore.FixFile
                             string strDir = child.Parent.FullName;
                             Directory.Move(Path.Combine(strDir, child.FileName), Path.Combine(strDir, "__RomVault.tmpDir"));
                             Directory.Move(Path.Combine(strDir, "__RomVault.tmpDir"), Path.Combine(strDir, child.Name));
+                            Report.Changed = true;
                             child.FileName = null;
                         }
                     }
