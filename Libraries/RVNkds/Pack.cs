@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using static RVNkds.NkdsPaths;
 
 namespace RVNkds;
 
@@ -48,7 +49,7 @@ public sealed class Pack
         if (manifest != null)
         {
             // Reused objects are dependencies of this store for every future restore.
-            if (Path.GetDirectoryName(Path.GetFullPath(manifest)) != store || new FileInfo(manifest).LinkTarget != null)
+            if (!Same(Path.GetDirectoryName(Path.GetFullPath(manifest)), store) || new FileInfo(manifest).LinkTarget != null)
                 throw new IOException("Choose a verified base manifest from the destination datastore.");
         }
         return new Pack(manifest, mount, job ?? new NkdsJob()).Write(root, store, label, skipUnchanged && manifest != null);
@@ -96,7 +97,7 @@ public sealed class Pack
         int count = 0;
         foreach (var item in Walk(new DirectoryInfo(root)))
         {
-            string path = Path.GetRelativePath(root, item.FullName);
+            string path = Relative(root, item.FullName);
             _job.Progress("Packing", _entries.Count, logicalBytes, path);
             if (path.Contains('\\') || path.Contains('\uFFFD'))
                 throw new IOException($"Unsupported path: {path}");
@@ -128,6 +129,7 @@ public sealed class Pack
         if (count > 0)
             Import(set, batch);
         CheckTree(root);
+        CheckDestination(_entries);
 
         // A repair may have touched only ToSort. Compare paths and metadata too,
         // since a rename or removal can be a real revision with zero new bytes.
@@ -177,7 +179,7 @@ public sealed class Pack
             expected.Add(e.Path, e);
         foreach (var item in Walk(new DirectoryInfo(root)))
         {
-            string path = Path.GetRelativePath(root, item.FullName);
+            string path = Relative(root, item.FullName);
             _job.Progress("Checking source", _entries.Count - expected.Count, 0, path);
             if (!expected.Remove(path, out var e) || e.IsDirectory() != (item is DirectoryInfo))
                 throw new IOException($"Tree changed while packing: {path}");
@@ -190,9 +192,6 @@ public sealed class Pack
         if (expected.Count != 0)
             throw new IOException("Files disappeared while packing.");
     }
-
-    private static bool Under(string parent, string path) =>
-        path == parent || path.StartsWith(Path.Join(parent, "/"), StringComparison.Ordinal);
 
     internal static void CheckDirectory(string path)
     {
@@ -221,7 +220,7 @@ public sealed class Pack
 
         string target = file.LinkTarget;
         if (_mount == null || !_stored.TryGetValue(Path.GetFileName(target), out var blob) ||
-            blob.Blob(_mount) != target || new FileInfo(target).Length != blob.Size)
+            !Same(blob.Blob(_mount), target) || new FileInfo(target).Length != blob.Size)
             throw new IOException($"Link outside the mounted base snapshot: {path}");
 
         if (_original.TryGetValue(path, out var original) && original.Sha256 == blob.Sha256)

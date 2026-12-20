@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using RomVaultAv.Helper;
 using RomVaultAv.ViewModels;
 using RomVaultCore;
+using RVNkds;
 using System;
 using System.IO;
 
@@ -65,7 +66,7 @@ public partial class NkdsView : Window
         await Model.CheckoutCommand.ExecuteAsync(null);
         if (Model.Failed)
             return;
-        if (Model.Root == Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination)))
+        if (NkdsPaths.Same(Model.Root, Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination))))
         {
             Model.Status = "The linked files are at your existing ROM root. Run a fresh ROM scan.";
             return;
@@ -75,7 +76,7 @@ public partial class NkdsView : Window
         await mapping.ShowDialog(this);
         await Model.RefreshCommand.ExecuteAsync(null);
         if (!Model.Failed)
-            Model.Status = Model.Root == Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination))
+            Model.Status = NkdsPaths.Same(Model.Root, Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination)))
                 ? "ROM root updated. Run a fresh ROM scan before finding or applying fixes."
                 : $"Created a linked copy at {destination}. The ROM root is unchanged.";
     }

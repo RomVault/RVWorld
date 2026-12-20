@@ -10,9 +10,9 @@ namespace RVNkds;
 // the ROM contents. Never use these hints to decide which files to save.
 public sealed class WorkingTreeStatus
 {
-    private readonly HashSet<string> _saved = new(StringComparer.Ordinal) { "" };
-    private readonly HashSet<string> _changed = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _issues = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _saved = new(NkdsPaths.HostComparer) { "" };
+    private readonly HashSet<string> _changed = new(NkdsPaths.HostComparer);
+    private readonly HashSet<string> _issues = new(NkdsPaths.HostComparer);
     private readonly string _root;
     private readonly bool _pending;
     private bool _checked;
@@ -27,7 +27,7 @@ public sealed class WorkingTreeStatus
 
     public string For(string physicalPath)
     {
-        string path = Path.GetRelativePath(_root, physicalPath);
+        string path = NkdsPaths.Relative(_root, physicalPath);
         if (path == ".." || path.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(path))
             return "Outside root";
         if (path == ".")
@@ -101,7 +101,7 @@ public sealed class WorkingTreeStatus
         foreach (var e in remaining.Values)
         {
             token.ThrowIfCancellationRequested();
-            Changed(e.IsDirectory() ? e.Path : Path.GetDirectoryName(e.Path));
+            Changed(e.IsDirectory() ? e.Path : NkdsPaths.Parent(e.Path));
         }
 
         void Visit(DirectoryInfo dir)
@@ -109,7 +109,7 @@ public sealed class WorkingTreeStatus
             foreach (var item in dir.EnumerateFileSystemInfos())
             {
                 token.ThrowIfCancellationRequested();
-                string path = Path.GetRelativePath(_root, item.FullName);
+                string path = NkdsPaths.Relative(_root, item.FullName);
                 bool link = item.Attributes.HasFlag(FileAttributes.ReparsePoint);
                 remaining.Remove(path, out var saved);
                 if (item is DirectoryInfo child)
@@ -120,9 +120,9 @@ public sealed class WorkingTreeStatus
                         Visit(child);
                 }
                 else if (saved?.IsDirectory() != false || (link
-                    ? item.LinkTarget != saved.Blob(view) || !File.Exists(saved.Blob(view))
+                    ? !NkdsPaths.Same(item.LinkTarget, saved.Blob(view)) || !File.Exists(saved.Blob(view))
                     : ((FileInfo)item).Length != saved.Size || item.LastWriteTimeUtc.Ticks != saved.ModifiedUtcTicks))
-                    Changed(Path.GetDirectoryName(path));
+                    Changed(NkdsPaths.Parent(path));
             }
         }
     }
@@ -130,6 +130,6 @@ public sealed class WorkingTreeStatus
     private void Changed(string directory)
     {
         while (directory != null && _changed.Add(directory))
-            directory = Path.GetDirectoryName(directory);
+            directory = NkdsPaths.Parent(directory);
     }
 }

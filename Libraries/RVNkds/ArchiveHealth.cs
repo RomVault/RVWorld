@@ -35,8 +35,7 @@ public sealed class ArchiveHealth
         _view = Path.TrimEndingDirectorySeparator(Path.GetFullPath(view));
         string id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_store)));
         _state = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(profile)), "NkdsHealth", id);
-        if (_state.StartsWith(Path.Join(_store, "/"), StringComparison.Ordinal) ||
-            _state.StartsWith(Path.Join(_view, "/"), StringComparison.Ordinal))
+        if (NkdsPaths.Under(_store, _state) || NkdsPaths.Under(_view, _state))
             throw new IOException("Run the health check from an RV profile outside the datastore and mount.");
     }
 

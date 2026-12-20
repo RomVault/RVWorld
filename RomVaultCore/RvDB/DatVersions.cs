@@ -26,7 +26,7 @@ namespace RomVaultCore.RvDB
                     continue;
                 string path = dat.GetData(RvDat.DatData.DatRootFullName);
                 if (!string.IsNullOrEmpty(path))
-                    versions[path] = dat.GetData(RvDat.DatData.Version) ?? "";
+                    versions[path.Replace(System.IO.Path.DirectorySeparatorChar, '/')] = dat.GetData(RvDat.DatData.Version) ?? "";
             }
             for (int i = 0; i < dir.ChildCount; i++)
             {

@@ -28,7 +28,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     public string ReclaimRootId { get; init; }
     [JsonIgnore] public bool ReclaimAfterSave => ReclaimRootId != null;
     public bool ReconnectOnStartup { get; init; }
-    [JsonIgnore] public WorkingCopy Checkout => Copies.FirstOrDefault(c => c.Root == Root);
+    [JsonIgnore] public WorkingCopy Checkout => Copies.FirstOrDefault(c => NkdsPaths.Same(c.Root, Root));
 
     public Workspace WithReclamation(bool enabled)
     {
@@ -113,15 +113,15 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         }
         if (executable != "nkds" && !Path.IsPathFullyQualified(executable))
             throw new IOException("Choose the absolute path to the nkds executable or use nkds from PATH.");
-        bool same = Store == store && Root == root;
-        var copy = Copies.FirstOrDefault(c => c.Root == root);
-        if (copy != null && (copy.View != view || copy.Store != store))
+        bool same = NkdsPaths.Same(Store, store) && NkdsPaths.Same(Root, root);
+        var copy = Copies.FirstOrDefault(c => NkdsPaths.Same(c.Root, root));
+        if (copy != null && (!NkdsPaths.Same(copy.View, view) || !NkdsPaths.Same(copy.Store, store)))
             throw new IOException("This checkout uses absolute links. Keep its datastore and mount path or use a different working folder.");
         return new Workspace(store, view, root, executable, scratch, same ? Active : copy?.Manifest, same ? Pending : null)
         {
             Copies = Copies,
-            HealthIntervalDays = Store == store ? HealthIntervalDays : 0,
-            ReconnectOnStartup = Store == store && View == view && Executable == executable && ReconnectOnStartup,
+            HealthIntervalDays = NkdsPaths.Same(Store, store) ? HealthIntervalDays : 0,
+            ReconnectOnStartup = NkdsPaths.Same(Store, store) && NkdsPaths.Same(View, view) && Executable == executable && ReconnectOnStartup,
             AutoSaveAfterFix = same && AutoSaveAfterFix,
             ReclaimRootId = same && copy != null ? ReclaimRootId : null
         };
@@ -135,8 +135,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     }
 
     private static bool Overlaps(string a, string b) =>
-        a == b || a.StartsWith(Path.Join(b, "/"), StringComparison.Ordinal) ||
-        b.StartsWith(Path.Join(a, "/"), StringComparison.Ordinal);
+        NkdsPaths.Under(a, b) || NkdsPaths.Under(b, a);
 
     private static void Separate(string a, string b)
     {
@@ -203,7 +202,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
     {
         if (!AutoSaveAfterFix)
             return null;
-        if (Root != Path.TrimEndingDirectorySeparator(Path.GetFullPath(mappedRoot)))
+        if (!NkdsPaths.Same(Root, Path.TrimEndingDirectorySeparator(Path.GetFullPath(mappedRoot))))
             throw new IOException("The ROM root changed. Review automatic saves in NKDS Snapshots.");
         if (Pending != null)
             throw new IOException($"Verify pending snapshot {Pending[..12]} first, then save the repaired ROM root.");
@@ -258,9 +257,9 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
 
     private Workspace Track(string root, string name, string image) => this with
     {
-        Root = root, Active = name, Pending = null, AutoSaveAfterFix = Root == root && AutoSaveAfterFix,
-        ReclaimRootId = Root == root ? ReclaimRootId : null,
-        Copies = [.. Copies.Where(c => c.Root != root), new WorkingCopy(root, Store, View, name, image)]
+        Root = root, Active = name, Pending = null, AutoSaveAfterFix = NkdsPaths.Same(Root, root) && AutoSaveAfterFix,
+        ReclaimRootId = NkdsPaths.Same(Root, root) ? ReclaimRootId : null,
+        Copies = [.. Copies.Where(c => !NkdsPaths.Same(c.Root, root)), new WorkingCopy(root, Store, View, name, image)]
     };
 
     public Workspace Restore(string name, string destination, string entry, bool checkout, MountSession session, NkdsJob job)
@@ -275,7 +274,7 @@ public sealed record Workspace(string Store, string View, string Root, string Ex
         Separate(View, destination);
         if (Scratch != null)
             Separate(Scratch, destination);
-        if (checkout && Root == destination)
+        if (checkout && NkdsPaths.Same(Root, destination))
         {
             // Recreate the mapped root only at a vacant path. Never make missing
             // parent directories that might be an offline network mount.

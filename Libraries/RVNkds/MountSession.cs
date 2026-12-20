@@ -21,7 +21,7 @@ public sealed class MountSession : IDisposable
     public void Connect(string store, string view, NkdsJob job)
     {
         job.Cancellation.ThrowIfCancellationRequested();
-        if (Owned && (_store != store || _view != view))
+        if (Owned && (!NkdsPaths.Same(_store, store) || !NkdsPaths.Same(_view, view)))
             throw new IOException("Disconnect the current mount before changing its location.");
         if (Available(view))
             return;

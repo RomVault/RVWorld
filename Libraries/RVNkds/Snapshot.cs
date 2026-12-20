@@ -58,7 +58,7 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
         {
             if (string.IsNullOrEmpty(e?.Path) || e.Path.Contains('\\') || e.Path.Contains('\0') ||
                 e.Path.Split('/').Any(part => part is "" or "." or "..") ||
-                !paths.TryGetValue(Path.GetDirectoryName(e.Path), out bool directory) || !directory ||
+                !paths.TryGetValue(NkdsPaths.Parent(e.Path), out bool directory) || !directory ||
                 !paths.TryAdd(e.Path, e.IsDirectory()))
                 throw new InvalidDataException($"Invalid snapshot path: {e?.Path}");
 
@@ -131,6 +131,7 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
     // be available when recovering one set or file from a trusted manifest.
     public Snapshot Select(string path)
     {
+        path = NkdsPaths.Key(path);
         if (!Entries.Any(e => e.Path == path))
             throw new InvalidDataException($"No such snapshot entry: {path}");
         string prefix = path + "/";
@@ -150,6 +151,7 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
         destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
         if (Path.Exists(destination))
             throw new IOException($"Destination must be new: {destination}");
+        NkdsPaths.CheckDestination(Entries);
 
         string temp = destination + ".partial-" + Guid.NewGuid().ToString("N");
         job.Report($"Restoring through {temp}");
@@ -160,9 +162,13 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
         {
             job.Progress(checkout ? "Linking" : "Restoring", count++, bytes, e.Path);
             bytes += e.Size;
-            string path = Path.Combine(temp, e.Path);
+            string path = Path.Combine(temp, e.Path.Replace('/', Path.DirectorySeparatorChar));
             if (e.IsDirectory())
+            {
+                if (Path.Exists(path))
+                    throw new IOException($"Directory name collision: {e.Path}");
                 Directory.CreateDirectory(path);
+            }
             else if (checkout)
             {
                 string blob = e.Blob(mount);
@@ -184,7 +190,7 @@ public sealed record Snapshot(int Version, string Id, List<Entry> Entries)
         }
         for (int i = Entries.Count - 1; i >= 0; i--)
             if (Entries[i].IsDirectory())
-                Directory.SetLastWriteTimeUtc(Path.Combine(temp, Entries[i].Path),
+                Directory.SetLastWriteTimeUtc(Path.Combine(temp, Entries[i].Path.Replace('/', Path.DirectorySeparatorChar)),
                     new DateTime(Entries[i].ModifiedUtcTicks, DateTimeKind.Utc));
         job.Cancellation.ThrowIfCancellationRequested();
         Directory.Move(temp, destination);

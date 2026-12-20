@@ -30,7 +30,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] public partial bool ReclaimAfterSave { get; set; }
     [ObservableProperty] public partial bool ReconnectOnStartup { get; set; }
     public bool CanReconnect => Owned || _saved.ReconnectOnStartup;
-    public bool LinkedRoot => _saved.Checkout != null && _saved.Root == Root;
+    public bool LinkedRoot => _saved.Checkout != null && NkdsPaths.Same(_saved.Root, Root);
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore), nameof(HasDestination))]
     public partial string Destination { get; set; } = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore))]
@@ -152,7 +152,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
 
     public Task ReconnectAsync()
     {
-        if (!_saved.ReconnectOnStartup || _saved.Active == null || _saved.Root != Root)
+        if (!_saved.ReconnectOnStartup || _saved.Active == null || !NkdsPaths.Same(_saved.Root, Root))
             return Task.CompletedTask;
         return Run(ActionKind.Connect);
     }
@@ -164,7 +164,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
             return null;
 
         await PauseScheduledCheck();
-        if (Busy || (_session.Owned && (_saved.Store != state.Store || _saved.View != state.View)))
+        if (Busy || (_session.Owned && (!NkdsPaths.Same(_saved.Store, state.Store) || !NkdsPaths.Same(_saved.View, state.View))))
             throw new IOException("Check the active mount in NKDS Snapshots before saving.");
 
         string root = Root;
@@ -299,7 +299,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                 {
                     HealthIntervalDays = Intervals[Math.Max(0, ScheduleIndex)],
                     ReconnectOnStartup = ReconnectOnStartup && (next.ReconnectOnStartup ||
-                        (Owned && state.Store == next.Store && state.View == next.View && state.Executable == next.Executable)),
+                        (Owned && NkdsPaths.Same(state.Store, next.Store) && NkdsPaths.Same(state.View, next.View) && state.Executable == next.Executable)),
                     AutoSaveAfterFix = AutoSaveAfterFix
                 };
             if (action != ActionKind.Disconnect)
@@ -320,7 +320,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                     result = "Disconnected the RV mount. Reconnect before using linked files.";
                     return;
                 }
-                if (_session.Owned && (state.Store != next.Store || state.View != next.View))
+                if (_session.Owned && (!NkdsPaths.Same(state.Store, next.Store) || !NkdsPaths.Same(state.View, next.View)))
                     throw new IOException("Disconnect the current mount before switching stores or mount folders.");
                 if (!Directory.Exists(next.Store))
                     throw new IOException("The datastore is unavailable. Check the share and selected folder.");
@@ -330,7 +330,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                         throw new IOException("Choose an existing temporary folder or leave it blank.");
                     next.CheckMountFolder();
                     next = next.WithReclamation(reclaim);
-                    if (next.Store != state.Store || next.Root != state.Root)
+                    if (!NkdsPaths.Same(next.Store, state.Store) || !NkdsPaths.Same(next.Root, state.Root))
                         selected = null;
                 }
                 if (next != state)
@@ -414,7 +414,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                             throw new IOException("Choose a set or type the path of a file to restore.");
                         var restored = state.Restore(selected, destination, entry, checkout, _session, job);
                         if (checkout)
-                            Remember(restored.Root == state.Root ? restored : state with { Copies = restored.Copies });
+                            Remember(NkdsPaths.Same(restored.Root, state.Root) ? restored : state with { Copies = restored.Copies });
                         result = checkout ? $"Created a linked working copy at {destination}."
                             : $"Restored and verified files in {destination}";
                         break;
@@ -437,7 +437,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
 
         try
         {
-            bool storeChanged = _saved.Store != state.Store;
+            bool storeChanged = !NkdsPaths.Same(_saved.Store, state.Store);
             _saved = state;
             if (storeChanged || action is ActionKind.Save or ActionKind.Verify or ActionKind.Refresh or ActionKind.Measure)
                 ShowStorage(storage, scratchBytes);
@@ -445,7 +445,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                 ShowHealth(null);
             if (action == ActionKind.ApplyFolders && failure != null)
                 return;
-            if (state.Store == store && action != ActionKind.Disconnect && failure == null)
+            if (NkdsPaths.Same(state.Store, store) && action != ActionKind.Disconnect && failure == null)
             {
                 LoadFolders();
                 Configuring = false;
@@ -454,7 +454,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
             {
                 available = MountSession.Available(state.View);
                 _ready = state.Checkout?.Available() == true;
-                if (state.Store == store && !string.IsNullOrEmpty(store))
+                if (NkdsPaths.Same(state.Store, store) && !string.IsNullOrEmpty(store))
                 {
                     history = Revision.List(state.Store, out storeBytes);
                     report ??= new ArchiveHealth(state.Store, state.View, _profile).LastReport();
