@@ -212,6 +212,25 @@
                                     <TextBlock Classes="note" Text="Use the original ROM root if its path is vacant. RV never replaces an existing folder. For a different path, review the mapping and choose Apply to switch."/>
                                 </StackPanel>
                             </TabItem>
+                            <TabItem Header="Changes">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="note" Text="Compare files and loaded DAT versions with the parent snapshot."/>
+                                    <Button Content="Load changes" Command="{Binding CompareCommand}"/>
+                                    <ListBox ItemsSource="{Binding Changes}" MaxHeight="155" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <ListBox.Styles>
+                                            <Style Selector="ListBoxItem">
+                                                <Setter Property="MinHeight" Value="24"/>
+                                                <Setter Property="Padding" Value="6,3"/>
+                                            </Style>
+                                        </ListBox.Styles>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <SelectableTextBlock Text="{Binding}"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+                            </TabItem>
                         </TabControl>
                     </StackPanel>
                 </Grid>

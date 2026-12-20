@@ -99,6 +99,9 @@ try
     await vm.SaveCommand.ExecuteAsync(null);
     Check(vm.Revisions.Count == 2 && vm.Selected?.Title == "Second" && vm.Published);
     Check(vm.BaseRevision.Contains("Second"));
+    await vm.CompareCommand.ExecuteAsync(null);
+    Check(vm.Changes[0].Contains("Initial") && vm.Changes.Contains("Added · duplicate.bin") &&
+        vm.Changes.Contains("Added · two.bin") && !vm.Changes.Any(line => line.Contains("one.bin")));
     Check(vm.HealthSummary.Contains("Snapshot list changed"));
     await vm.InspectCommand.ExecuteAsync(null);
     Check(vm.Paths.SequenceEqual(new string[] { "duplicate.bin", "one.bin", "two.bin" }));

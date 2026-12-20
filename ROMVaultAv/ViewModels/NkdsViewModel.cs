@@ -44,6 +44,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] public partial Revision? Selected { get; set; }
     [ObservableProperty] public partial string Summary { get; set; } = "";
     [ObservableProperty] public partial string[] Paths { get; set; } = [];
+    [ObservableProperty] public partial string[] Changes { get; set; } = [];
 
     public bool HasSelection => Selected != null;
     public bool Published => Selected is { Pending: false };
@@ -106,6 +107,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         Entry = "";
         Summary = "";
         Paths = [];
+        Changes = [];
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(Published));
         OnPropertyChanged(nameof(Pending));
@@ -131,6 +133,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [RelayCommand] private Task Save() => Run(ActionKind.Save);
     [RelayCommand] private Task Verify() => Run(ActionKind.Verify);
     [RelayCommand] private Task Inspect() => Run(ActionKind.Inspect);
+    [RelayCommand] private Task Compare() => Run(ActionKind.Compare);
     [RelayCommand] private Task Restore() => Run(ActionKind.Restore);
     [RelayCommand] private Task Checkout() => Run(ActionKind.Checkout);
 
@@ -174,7 +177,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     private enum ActionKind
     {
         ApplyFolders, Refresh, Connect, Disconnect, Save, Verify, Inspect, Restore, Checkout,
-        Health, FreshHealth, Scheduled, Measure
+        Health, FreshHealth, Scheduled, Measure, Compare
     }
 
     private static string Size(long bytes)
@@ -209,6 +212,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
         var state = _saved;
         string? summary = null;
         string[] paths = [];
+        string[]? changes = null;
         string? result = null;
         string? failure = null;
         bool available = false;
@@ -317,6 +321,10 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                         selected = Path.ChangeExtension(selected, ".json");
                         result = $"Snapshot {selected[..12]} verified. All files passed their SHA-256 checks.{job.ReclaimResult}";
                         break;
+                    case ActionKind.Compare:
+                        changes = RevisionChanges.History(state, Snapshot.Read(state.Manifest(selected)), cancel.Token);
+                        result = "Compared saved manifests. Renames appear as a removal and an addition.";
+                        break;
                     case ActionKind.Inspect:
                         var snapshot = Snapshot.Read(state.Manifest(selected));
                         paths = snapshot.Entries.Where(e => !e.Path.Contains('/')).Select(e => e.Path).Order().ToArray();
@@ -391,6 +399,8 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
                 Summary = summary;
                 Paths = paths;
             }
+            if (changes != null && Selected?.FileName == selected)
+                Changes = changes;
             if (action == ActionKind.Save && failure == null)
                 Label = "";
             if (action is ActionKind.Checkout or ActionKind.Restore && failure == null)
