@@ -270,7 +270,7 @@ namespace RomVaultCore.ReadDat
                 tDir.ChildRemove(i);
                 i--;
             }
-            if ((ft == FileType.Zip || ft == FileType.SevenZip) && dbDir.GotStatus == GotStatus.Corrupt)
+            if ((ft == FileType.Zip || ft == FileType.SevenZip) && (dbDir.GotStatus == GotStatus.Corrupt || dbDir.IsPasswordProtected))
             {
                 return EFile.Keep;
             }

@@ -41,7 +41,7 @@
             <DataGridTemplateColumn Header="Type" Width="100">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
-                        <controls:GameTypeCell Node="{Binding}"/>
+                        <controls:GameTypeCell Node="{Binding}" ToolTip.Tip="{Binding ArchiveToolTip}"/>
                     </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>

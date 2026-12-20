@@ -48,6 +48,14 @@ namespace RomVaultAv.Controls
             Rect bounds = new(Bounds.Size);
             int width = (int)bounds.Width;
 
+            if (tRvDir.IsPasswordProtected)
+            {
+                Bitmap? padlock = AssetsHelper.GetBitmap("PasswordProtected");
+                if (padlock != null)
+                    context.DrawImage(padlock, new Rect((width - 18) / 2, (bounds.Height - 18) / 2, 18, 18));
+                return;
+            }
+
 
             string? bitmapNameDat = null;
             if (tRvDir.DatStatus != DatStatus.NotInDat && tRvDir.DatStatus != DatStatus.InToSort)

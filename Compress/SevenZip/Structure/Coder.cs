@@ -41,7 +41,8 @@ namespace Compress.SevenZip.Structure
         IA64,
         Delta,
         Swap2,
-        Swap4
+        Swap4,
+        AES
     }
 
 
@@ -99,6 +100,8 @@ namespace Compress.SevenZip.Structure
                 DecoderType = DecompressType.BZip2;
             else if (Method.Length == 4 && Method[0] == 4 && Method[1] == 247 && Method[2] == 17 && Method[3] == 1)
                 DecoderType = DecompressType.ZSTD;
+            else if (Method.Length == 4 && Method[0] == 0x06 && Method[1] == 0xF1 && Method[2] == 0x07 && Method[3] == 0x01)
+                DecoderType = DecompressType.AES;
 
 
             else if (Method.Length == 4 && Method[0] == 3 && Method[1] == 3 && Method[2] == 1 && Method[3] == 3)

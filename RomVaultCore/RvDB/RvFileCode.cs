@@ -354,6 +354,7 @@ namespace RomVaultCore.RvDB
 
             if (IsDirectory)
             {
+                IsPasswordProtected = false;
                 ZipStruct = ZipStructure.None;
                 return TestRemove();
             }

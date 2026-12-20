@@ -84,7 +84,13 @@ public class FileScan
     {
         ICompress file = new Zip();
 
-        file.ZipFileOpen(inStream);
+        ZipReturn zr = file.ZipFileOpen(inStream);
+        if (zr != ZipReturn.ZipGood)
+        {
+            scannedArchive = null;
+            return zr;
+        }
+
         scannedArchive = new ScannedFile(FileType.Zip)
         {
             Name = "",

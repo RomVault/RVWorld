@@ -85,7 +85,10 @@ namespace Compress.SevenZip
                     _zipFs.Seek((long)_signatureHeader.NextHeaderLocation, SeekOrigin.Begin);
                     ZipReturn zr = Header.ReadHeaderOrPackedHeader(_zipFs, _signatureHeader.BaseOffset, out _header);
                     if (zr != ZipReturn.ZipGood)
+                    {
+                        ZipFileClose();
                         return zr;
+                    }
                 }
                 
                 PopulateLocalFiles(out _localFiles);

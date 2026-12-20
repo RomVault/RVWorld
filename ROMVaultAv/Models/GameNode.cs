@@ -19,6 +19,8 @@ public partial class GameNode : ObservableObject
     public RvFile gFile { get; set; }
 
 
+    public string? ArchiveToolTip => gFile.IsPasswordProtected ? "Password-protected archive" : null;
+
     public string gName => string.IsNullOrEmpty(gFile.FileName) ? gFile.Name : $"{gFile.Name} (Found: {gFile.FileName})";
 
     public string gDescription

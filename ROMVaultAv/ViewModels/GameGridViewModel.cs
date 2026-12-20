@@ -132,7 +132,7 @@ public partial class GameGridViewModel : ViewModelBase
         show = show || (settings?.chkBoxShowMerged ?? true) && gAllMerged;
         show = show || gUnknown;
         show = show || gInToSort;
-        show = show || tChildDir.GotStatus == GotStatus.Corrupt;
+        show = show || tChildDir.GotStatus == GotStatus.Corrupt || tChildDir.IsPasswordProtected;
         show = show || !(gCorrect || gMissing || gUnknown || gInToSort || gFixes || gMIA || gAllMerged);
         return show;
     }

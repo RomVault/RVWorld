@@ -34,15 +34,17 @@ namespace RomVaultCore.Scanner
             FileType sType = dbDir.FileType;
             ZipReturn zr = _fileScans.ScanArchiveFile(sType, filename, dbDir.FileModTimeStamp, eScanLevel == EScanLevel.Level2 || eScanLevel == EScanLevel.Level3, out ScannedFile ar, progress: FileProgress);//, parallelScanZip: Settings.rvSettings.ParallelZipScan);
 
+            dbDir.IsPasswordProtected = zr == ZipReturn.ZipPasswordRequired;
             if (zr == ZipReturn.ZipGood)
             {
                 dbDir.ZipStruct = ar.ZipStruct;
                 return ar;
             }
-            else if (zr == ZipReturn.ZipFileLocked)
+            else if (zr == ZipReturn.ZipFileLocked || zr == ZipReturn.ZipPasswordRequired)
             {
-                thWrk.Report(new bgwShowError(filename, "Zip File Locked"));
-                dbDir.FileModTimeStamp = long.MinValue;
+                thWrk.Report(new bgwShowError(filename, CompressUtils.ZipErrorMessageText(zr)));
+                if (!dbDir.IsPasswordProtected)
+                    dbDir.FileModTimeStamp = long.MinValue;
                 dbDir.GotStatus = GotStatus.FileLocked;
             }
             else if (zr == ZipReturn.ZipErrorOpeningFile)

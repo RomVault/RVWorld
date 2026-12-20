@@ -389,16 +389,26 @@ namespace RomVaultCore.Scanner
             }
         }
 
+        private static bool ShouldScanArchive(RvFile cached, ScannedFile current)
+        {
+            if (cached.FileModTimeStamp != current.FileModTimeStamp)
+                return true;
+            if (cached.IsPasswordProtected)
+                return cached.Size != current.Size;
+
+            return EScanLevel == EScanLevel.Level3 || EScanLevel == EScanLevel.Level2 && !cached.IsDeepScanned;
+        }
+
         private static bool MatchFound(RvFile dbChild, ScannedFile fileChild, bool altMatch, int fileIndex)
         {
             bool retDirFound = false;
-            // only check a zip if the filestamp has changed, we asume it is the same if the filestamp has not changed.
             switch (dbChild.FileType)
             {
                 case FileType.Zip:
                 case FileType.SevenZip:
-                    if (dbChild.FileModTimeStamp != fileChild.FileModTimeStamp || EScanLevel == EScanLevel.Level3 || EScanLevel == EScanLevel.Level2 && !dbChild.IsDeepScanned)
+                    if (ShouldScanArchive(dbChild, fileChild))
                     {
+                        dbChild.Size = fileChild.Size;
                         dbChild.MarkAsMissing();
                         dbChild.FileMergeIn(fileChild, false);
                         CheckAnArchive(dbChild, false, fileIndex);

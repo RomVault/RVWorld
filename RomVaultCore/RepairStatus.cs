@@ -443,6 +443,7 @@ namespace RomVaultCore
                    _arrRepStatus[(int)RepStatus.InToSort] +
                    _arrRepStatus[(int)RepStatus.Corrupt] +
                    _arrRepStatus[(int)RepStatus.Ignore] +
+                   _arrRepStatus[(int)RepStatus.UnScanned] +
                    _arrRepStatus[(int)RepStatus.MoveToSort] +
                    _arrRepStatus[(int)RepStatus.Delete] +
                    _arrRepStatus[(int)RepStatus.NeededForFix] +
