@@ -288,6 +288,11 @@ public partial class ProgressWindowViewModel : ViewModelBase
 
     private void UIRunWorkerCompleted()
     {
+        // The scanner can cancel the worker itself when a mounted file disappears.
+        Cancelled |= _thWrk?.CancellationPending == true;
+        if (Cancelled)
+            Line1 = "Operation cancelled";
+
         if (_errorOpen)
         {
             ButtonText = "Close";

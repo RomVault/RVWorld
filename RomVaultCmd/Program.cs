@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using RomVaultCore;
@@ -7,6 +8,7 @@ using RomVaultCore.FixFile;
 using RomVaultCore.ReadDat;
 using RomVaultCore.RvDB;
 using RomVaultCore.Scanner;
+using RVNkds;
 
 namespace RomVaultCmd
 {
@@ -124,6 +126,9 @@ namespace RomVaultCmd
             Console.WriteLine("");
             Console.WriteLine("");
 
+            if ((doScanROMs || doFindFixes) && !WorkingCopiesAvailable())
+                return;
+
             if (doUpdateDATs)
             {
                 _thWrk = new ThreadWorker(DatUpdate.UpdateDat) { wReport = BgwProgressChanged };
@@ -138,6 +143,11 @@ namespace RomVaultCmd
                 FileScanning.EScanLevel = EScanLevel.Level2;
                 _thWrk = new ThreadWorker(FileScanning.ScanFiles) { wReport = BgwProgressChanged };
                 _thWrk.Start();
+                if (_thWrk.CancellationPending)
+                {
+                    Environment.ExitCode = 1;
+                    return;
+                }
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
@@ -152,6 +162,9 @@ namespace RomVaultCmd
 
             if (doFixROMs)
             {
+                // The mount may have disappeared during a long scan or fix search.
+                if (!WorkingCopiesAvailable())
+                    return;
                 _thWrk = new ThreadWorker(Fix.PerformFixes) { wReport = BgwProgressChanged };
                 _thWrk.Start();
                 Console.WriteLine("");
@@ -159,6 +172,23 @@ namespace RomVaultCmd
             }
         }
 
+
+        private static bool WorkingCopiesAvailable()
+        {
+            if (!OperatingSystem.IsLinux())
+                return true;
+            try
+            {
+                Workspace.Load(Workspace.ProfilePath)?.CheckMappings(Settings.rvSettings.DirMappings.Select(m => m.DirPath));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"{Workspace.ProfilePath}: {ex.Message}");
+                Environment.ExitCode = 1;
+                return false;
+            }
+        }
 
         private static void StartUpCode(ThreadWorker thWrk)
         {
@@ -171,6 +201,11 @@ namespace RomVaultCmd
 
         private static void BgwProgressChanged(object e)
         {
+            if (e is bgwShowError error)
+            {
+                Console.Error.WriteLine($"{error.filename}: {error.error}");
+                return;
+            }
             if (e is int percent)
             {
                 Console.WriteLine($"{e}");

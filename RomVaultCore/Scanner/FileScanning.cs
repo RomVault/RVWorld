@@ -173,7 +173,18 @@ namespace RomVaultCore.Scanner
             // this is a ScannedItem structure to store the data about the actual directory/files we are scanning
             // we will first populate this variable with the real file data from the directory, and then compare it
             // with the data in dbDir.
-            ScannedFile fileDir = Populate.FromADir(dbDir, EScanLevel, _thWrk, checkIndex, ref _fileErrorAbort);
+            ScannedFile fileDir;
+            try
+            {
+                fileDir = Populate.FromADir(dbDir, EScanLevel, _thWrk, checkIndex, ref _fileErrorAbort);
+            }
+            catch (RVIO.NkdsReadException ex)
+            {
+                _fileErrorAbort = true;
+                _thWrk.Report(new bgwShowError(dbDir.FullName, ex.Message));
+                _thWrk.Cancel();
+                return;
+            }
 
             if (fileDir == null)
             {
