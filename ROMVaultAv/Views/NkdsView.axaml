@@ -54,10 +54,10 @@
                     </Grid>
                 </StackPanel>
                 <StackPanel Spacing="5" IsEnabled="{Binding !Owned}">
-                    <TextBlock Classes="section" Text="2. Local mount folder"/>
-                    <TextBlock Classes="note" Text="Choose a separate, empty folder on this computer. RV uses it to read the archive. Keep this path stable."/>
+                    <TextBlock Classes="section" Text="{Binding MountTitle}"/>
+                    <TextBlock Classes="note" Text="{Binding MountHint}"/>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBox Text="{Binding View}" PlaceholderText="Empty local folder or existing read-only NKDS mount"/>
+                        <TextBox Text="{Binding View}" PlaceholderText="{Binding MountPlaceholder}"/>
                         <Button Grid.Column="1" Content="Browse…" Tag="View" Click="Browse"/>
                     </Grid>
                 </StackPanel>
@@ -212,7 +212,7 @@
                             </TabItem>
                             <TabItem Header="Work in RV" IsEnabled="{Binding Published}">
                                 <StackPanel Spacing="10">
-                                    <TextBlock Classes="note" Text="Create a linked copy of the entire snapshot. The copy needs the mount to read unchanged files."/>
+                                    <TextBlock Classes="note" Text="{Binding CheckoutHint}"/>
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                                         <TextBox Text="{Binding Destination}" PlaceholderText="New working folder"/>
                                         <Button Grid.Column="1" Content="Browse…" Tag="Destination" Click="Browse"/>

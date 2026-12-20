@@ -41,7 +41,7 @@ public partial class TopMenuViewModel : ViewModelBase
 
     public event EventHandler? ShowDirectorySettingsRequested;
     public event EventHandler? ShowDirectoryMappingsRequested;
-    public bool SupportsNkds => OperatingSystem.IsLinux();
+    public bool SupportsNkds => RVNkds.Workspace.Supported;
     public event EventHandler? NkdsSnapshotsRequested;
     public event EventHandler? ShowSettingsRequested;
     public event EventHandler? AddToSortRequested;

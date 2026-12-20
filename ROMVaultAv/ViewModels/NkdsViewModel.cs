@@ -21,6 +21,14 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty] public partial string Store { get; set; }
     [ObservableProperty] public partial string View { get; set; }
+    public string MountTitle => OperatingSystem.IsWindows() ? "2. Local mount drive" : "2. Local mount folder";
+    public string MountHint => OperatingSystem.IsWindows()
+        ? @"Enter an unused drive such as N:\ for NKDS, or browse to an existing read-only view. Keep this path stable."
+        : "Choose a separate, empty folder on this computer. RV uses it to read the archive. Keep this path stable.";
+    public string MountPlaceholder => OperatingSystem.IsWindows() ? @"N:\" : "Empty local folder or existing read-only NKDS mount";
+    public string CheckoutHint => OperatingSystem.IsWindows()
+        ? "Use a local folder with symbolic link permission. Choose Restore files for an independent copy without links."
+        : "Create a linked copy of the entire snapshot. The copy needs the mount to read unchanged files.";
     // Use the same physical path as the scanner, even after the mapping changes.
     public string Root => Path.TrimEndingDirectorySeparator(Path.GetFullPath(RvFile.GetPhysicalPath("RomVault")));
     [ObservableProperty] public partial string Executable { get; set; }
@@ -30,7 +38,7 @@ public partial class NkdsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] public partial bool ReclaimAfterSave { get; set; }
     [ObservableProperty] public partial bool ReconnectOnStartup { get; set; }
     public bool CanReconnect => Owned || _saved.ReconnectOnStartup;
-    public bool LinkedRoot => _saved.Checkout != null && NkdsPaths.Same(_saved.Root, Root);
+    public bool LinkedRoot => OperatingSystem.IsLinux() && _saved.Checkout != null && NkdsPaths.Same(_saved.Root, Root);
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore), nameof(HasDestination))]
     public partial string Destination { get; set; } = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRestore))]

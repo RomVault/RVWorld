@@ -285,7 +285,7 @@ public partial class MainWindowViewModel : ViewModelBase
     // Check on the worker thread. A stale FUSE mount can block on network I/O.
     private WorkerStart CheckWorkingCopies(WorkerStart start) => worker =>
     {
-        if (OperatingSystem.IsLinux())
+        if (Workspace.Supported)
         {
             try
             {
@@ -687,7 +687,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         var result = FixResult.Failed;
         FixFilesWindow = new ProgressWindowFix(CheckWorkingCopies(worker => result = Fix.Run(worker)), Finish, closeOnExit);
-        if (OperatingSystem.IsLinux() && FixFilesWindow.DataContext is ProgressWindowFixViewModel progress)
+        if (Workspace.Supported && FixFilesWindow.DataContext is ProgressWindowFixViewModel progress)
         {
             progress.AfterFix = async (updates, cancellation) =>
             {

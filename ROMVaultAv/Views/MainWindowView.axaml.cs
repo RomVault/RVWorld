@@ -12,7 +12,7 @@ public partial class MainWindowView : Window
     public MainWindowView()
     {
         InitializeComponent();
-        if (OperatingSystem.IsLinux())
+        if (RVNkds.Workspace.Supported)
         {
             _healthTimer.Tick += async (_, _) =>
             {
@@ -26,7 +26,7 @@ public partial class MainWindowView : Window
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        if (OperatingSystem.IsLinux() && DataContext is ViewModels.MainWindowViewModel model)
+        if (RVNkds.Workspace.Supported && DataContext is ViewModels.MainWindowViewModel model)
             await model.CheckArchiveIfDue(startup: true);
     }
 
