@@ -106,7 +106,7 @@ namespace RomVaultCmd
             Console.WriteLine("");
             Console.WriteLine("Options:");
             Console.WriteLine("");
-            Console.WriteLine("nkds help    : NKDS snapshots (experimental, Linux)");
+            Console.WriteLine("nkds help    : NKDS snapshots (experimental)");
             Console.WriteLine("-help    -?  : Show this help");
             Console.WriteLine("-update  -u  : Update DATs");
             Console.WriteLine("-scan    -s  : Scan ROMs");

@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ $(uname -s) != Linux ]]; then
-    echo "The NKDS checks require Linux." >&2
+    echo "The full integration suite requires Linux. For desktop checks run dotnet run --project Tests/NkdsPortable." >&2
     exit 1
 fi
 

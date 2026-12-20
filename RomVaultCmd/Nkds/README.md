@@ -1,4 +1,4 @@
-# Experimental NKDS snapshots on Linux
+# Experimental NKDS snapshots
 
 **Keep an independent, tested copy.** The [NKDS guide](https://github.com/Nanook/NKit/wiki/NKDS-User-Guide) describes an alpha datastore. One unreadable shared block can affect several sets and versions. Hashes detect corruption. Recovering the bytes requires redundancy. Never use this experiment to retire your only copy.
 
@@ -12,12 +12,20 @@ The read-only NKDS folder view exposes objects under `Directories/<image>/<SHA25
 
 ## Manage snapshots in RomVault
 
-Build the Linux desktop app with `dotnet build ROMVaultAv -c Release`. Use .NET 10, FUSE 3 and the NKDS 2.1 CLI. Start with an isolated RV profile and disposable copies of a few sets, their DATs and ToSort. Keep other writers out of the source and store.
+Build the Avalonia desktop app with `dotnet build ROMVaultAv -c Release`. Use .NET 10 and the NKDS 2.1 CLI. Start with an isolated RV profile and disposable copies of a few sets, their DATs and ToSort. Keep other writers out of the source and store.
+
+| Platform | Reading and editing snapshots |
+| --- | --- |
+| Windows | Install `nkds.exe` and the Windows filesystem driver for your NKit build. Use a free drive letter for the read-only view. A linked working copy also needs permission to create symbolic links on the local filesystem. Independent restores work without links. |
+| Linux | Use `nkds` with FUSE 3 and an empty local mount folder. Linux also supports automatic relinking and the optional read-only server for SMB. |
+| macOS | The desktop and CLI paths are enabled experimentally. They need a compatible NKit folder mount. Native behavior is untested. |
+
+The archive uses the same manifest format on each platform. Keep a separate RV profile and checkout per machine because mount paths and links are absolute. Windows rejects conflicting names such as `Game.zip` and `game.zip`, reserved device names, stream names and trailing dots or spaces before writing a restore. Recover those files on a filesystem that can represent the original names.
 
 ### First save
 
 1. Open **Settings → NKDS Snapshots…**. RV shows the current ROM root from **Directory Mappings**. A save includes the files physically under that root. Check any per-set mappings that point elsewhere.
-2. Choose a dedicated **Datastore** for the archive and a separate, stable **Local mount folder** for reading it. Start with an empty mount folder. Under **NKDS executable and temporary storage**, choose the executable if `nkds` is outside PATH and a local scratch directory if needed. Click **Save settings**. RV remembers the settings in `config/Nkds.json`.
+2. Choose a dedicated **Datastore** for the archive and a separate, stable location for reading it. On Windows, type an unused drive such as `N:\` in **Local mount drive**. On Linux, select an empty **Local mount folder**. You can also point RV at an existing NKDS view containing `Directories`. Under **NKDS executable and temporary storage**, choose the executable if `nkds` is outside PATH and a local scratch directory if needed. Click **Save settings**. RV remembers the settings in `config/Nkds.json`.
 3. Give the snapshot a name or keep the automatic timestamp. **Save and verify** writes a new snapshot and reads back its files. Wait for verification to finish before using it. **Contents** shows the file count and sizes. Logical size counts every path. Unique size counts identical files once before NKDS compression. Store size includes all top-level `.nkds` files, even incomplete saves.
 
 ### Read the ROM tree
@@ -90,7 +98,9 @@ These are measurements at the time of the request. Repeat after changing the sto
 
 After a switch, run a fresh ROM scan. Review automatic saving for the new root. Update DATs, review and apply fixes, then use **Save and verify** if saving manually. Selecting a different snapshot in the history does not change the root.
 
-### Reclaim space in a linked ROM root
+On Windows, RV leaves repaired files local after saving. For a fresh linked copy, create a checkout of the verified revision in a new directory. During an in-place repair RV moves the original link aside while installing the verified copy. After an interruption, inspect any `__RomVault.*.tmp` and `__RomVault.*.tmp.link` files and compare with a separate restore before cleaning up or saving again.
+
+### Reclaim space in a linked ROM root (Linux only)
 
 After testing an independent restore, open **Storage settings → Linked ROM root**. Enable **Replace local files with links after verifying a new snapshot** and click **Save settings**. This option starts off and only appears for a registered checkout. **Keep other writers stopped.** It applies to all matching ordinary files in that checkout, including changes made outside RV.
 
@@ -102,7 +112,7 @@ Use a Linux working filesystem supporting symlinks, `statx` and `renameat2(RENAM
 
 The datastore holds the shared bytes. The working copy provides the familiar set names and relative paths. For example, a snapshot of `RomRoot/Set A/Game.zip` can recreate that exact path. Its local file link points to a read-only NKDS object.
 
-For other computers to see those paths as ordinary files, [mount a published snapshot on the Linux storage host](Mount.md). The optional `RomVaultCmd nkds mount` command serves a read-only tree through FUSE. RV edits stay in the working copy. Remount a verified update at the same path when clients are idle. RV makes no changes to SMB exports. Test with an isolated share before considering any migration.
+For other computers to see those paths as ordinary files, [mount a published snapshot on the Linux storage host](Mount.md). The optional `RomVaultCmd nkds mount` command serves a read-only tree through FUSE. RV edits stay in the working copy. Remount a verified update at the same path when clients are idle. Windows and other SMB clients can read the published files without installing NKit. RV makes no changes to SMB exports. Test with an isolated share before considering any migration.
 
 ### Reconnect and resume
 
@@ -111,6 +121,39 @@ RV keeps its mount running after the manager closes and releases it on exit. Whi
 If RV did not start the mount, it leaves it running. Refresh the external mount yourself after a save. If publication was interrupted, select the entry marked **Needs verification** and use **Verify** after reconnecting. This resumes verification without another pack. Cancellation waits for an in-progress NKDS batch. Preserve any pending data and the previous revision until you have tested recovery.
 
 ## Try a small, backed-up sample from the command line
+
+### Windows (PowerShell)
+
+Run from the repository with `nkds.exe` on PATH and a disposable copy of a few sets in `$HOME\rv-sample`. Choose an unused drive letter. Stop on any error.
+
+```powershell
+dotnet build RomVaultCmd -c Release
+if ($LASTEXITCODE) { throw 'Build failed' }
+$rv = (Resolve-Path '.\RomVaultCmd\bin\Release\net10.0\RomVaultCmd.exe').Path
+$lab = Join-Path $HOME ("rv-nkds-" + [guid]::NewGuid())
+$store = (New-Item -ItemType Directory -Path "$lab\store" -Force).FullName
+$view = 'N:\'
+if (Get-PSDrive -Name $view[0] -ErrorAction SilentlyContinue) { throw 'Choose a free drive' }
+& $rv nkds pack "$HOME\rv-sample" $store
+if ($LASTEXITCODE) { throw 'Pack failed' }
+Write-Host "nkds.exe mount --datastore `"$store`" --mount $view -fs"
+```
+
+Run the printed command in a second terminal. Leave it running. Once `N:\Directories` appears, return to the first terminal.
+
+```powershell
+$pending = @(Get-ChildItem -LiteralPath $store -Filter '*.pending' -File)
+if ($pending.Count -ne 1) { throw 'Expected one new revision' }
+& $rv nkds verify $pending[0].FullName $view
+if ($LASTEXITCODE) { throw 'Verification failed' }
+$first = [IO.Path]::ChangeExtension($pending[0].FullName, 'json')
+& $rv nkds restore $first $view "$lab\restored"
+if ($LASTEXITCODE) { throw 'Restore failed' }
+```
+
+Compare the restored tree and file hashes with the sample. To test linked repairs, run `& $rv nkds checkout $first $view "$lab\RomRoot"` and keep the drive mounted. NKit's `nkds.exe mount` provides the archive view. The optional `RomVaultCmd nkds mount` command runs on a Linux storage host to serve the original paths.
+
+### Linux (Bash)
 
 Use .NET 10, Linux FUSE 3 and `nkds` on PATH. The CLI and folder layout were tested with NKDS 2.1.0. Use a dedicated store, a stable local mount path and a local case-sensitive filesystem for the checkout. The sample below uses Bash. Run it from the repository with a disposable copy of several sets in `$HOME/rv-sample`.
 
@@ -177,10 +220,12 @@ A fresh checkout of the new version replaces local copies with links in a **new*
 - Budget local scratch space for 4 GiB plus the largest file and space for the manifest. Batches close after 4 GiB or 4,096 new files. Metadata memory grows with the file count. Every full verification rereads all distinct referenced bytes, including prior revisions.
 - For SMB, prefer a single writer on the storage host or stage new sets separately on local storage. Transfer the complete new index, shards and pending manifest to the dedicated store with readers stopped, then verify through a fresh mount of the destination. Check the share is actually mounted before each operation. Test disconnects on disposable data before scaling up.
 - Keep **all** revisions' indexes and shards together, including earlier sets referenced by newer manifests. Do not remove, roll back or compact them. Preserve the matching NKDS executable and independent copies of the manifest checksums. If the sidecar is lost, copy `Directories/<revision-id>/<checksum>.pending` out of the mount, compare against your independent checksum and verify again.
-- Test file recovery on a second machine with a working FUSE mount. The tested NKDS 2.1 alpha rejected a Folder image from `adddir` when we tried `nkds export`. The RV restore path requires the read-only folder view.
+- Test file recovery on a second machine with a working NKDS folder mount. The tested NKDS 2.1 alpha rejected a Folder image from `adddir` when we tried `nkds export`. The RV restore path requires the read-only folder view.
 - Failed packs may leave incomplete sets or `.tmp` files. Never promote them manually. RV flushes and checks the manifest copy in the store before listing it as pending. Restore publishes only after rereading the written bytes. A failed operation can leave a sibling `.partial-*` directory. Recover to a new location. A missing or corrupt object requires the backup, even when other sets are still recoverable.
 
 ## Regression checks
+
+On any supported desktop with .NET 10, run `dotnet run --project Tests/NkdsPortable`. It simulates NKit's folder view and tests deduplication, nested paths, automatic revisions, recovery and health checks without a driver. On Windows it also checks drive selection and rejection of unsafe names. With symbolic link permission, run `dotnet run --file Tests/NkdsLinks.cs` to check linked writes and missing or damaged objects. Use the sample above to test a real driver.
 
 On Linux with .NET 10, a C compiler and libfuse3 headers, run this from the repository root.
 
@@ -188,7 +233,7 @@ On Linux with .NET 10, a C compiler and libfuse3 headers, run this from the repo
 bash Tests/Nkds.sh
 ```
 
-The script builds the Release CLI and desktop app and runs eleven checks with disposable data. It covers repair outcomes, automatic saves, linked writes, DAT and ZIP repairs, snapshot recovery, health checks, space estimates, desktop commands, relinking, tree labels and server callbacks. It needs no kernel mount or SMB share.
+The script builds the Release CLI and desktop app and runs twelve checks with disposable data. It covers repair outcomes, automatic saves, linked writes, DAT and ZIP repairs, snapshot recovery, health checks, space estimates, desktop commands, relinking, tree labels and server callbacks. It needs no kernel mount or SMB share.
 
 With `nkds` on PATH and FUSE available, `dotnet run --file Tests/NkdsReclaim.cs -- --live` uses a temporary datastore to check relinking, recovery across revisions and a concurrent edit. Run it from the repository root.
 
