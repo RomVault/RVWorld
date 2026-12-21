@@ -45,10 +45,8 @@ public partial class GameGridViewModel : ViewModelBase
 
     partial void OnSelectedGameChanged(GameNode? value)
     {
-        if (value is not null)
-        {
-            OnRowSelected(value.gFile);
-        }
+        if ((value?.gFile ?? CurrentDir) is RvFile file)
+            OnRowSelected(file);
     }
 
     public event EventHandler<RvFile>? RowSelected;
