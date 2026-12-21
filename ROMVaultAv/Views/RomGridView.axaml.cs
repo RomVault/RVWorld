@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using RomVaultAv.Helper;
 using RomVaultAv.Models;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -20,6 +21,7 @@ public partial class RomGridView : UserControl
     public RomGridView()
     {
         InitializeComponent();
+        RomsGrid.CellPointerPressed += GridCopy.OnCellPointerPressed;
 
         // Tunnelling so we see the press before the ContextMenu reacts to it.
         AddHandler(PointerPressedEvent, OnPointerPressedPreview, RoutingStrategies.Tunnel);
@@ -38,7 +40,7 @@ public partial class RomGridView : UserControl
 
     private void ContextMenu_Opening(object? sender, CancelEventArgs e)
     {
-        // Right-click alone does nothing; Shift + right-click opens the menu.
+        // Plain right-click copies the cell; Shift + right-click opens the menu.
         if (!_shiftOnPress)
         {
             e.Cancel = true;

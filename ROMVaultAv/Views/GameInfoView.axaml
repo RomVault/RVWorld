@@ -16,47 +16,47 @@
         RowSpacing="-1">
         <TextBlock Text="Name :" Grid.Column="0" Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding Name}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding Name}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Description :" Grid.Column="0" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding Description}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding Description}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Manufacturer :" Grid.Column="0" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding Manufacturer}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding Manufacturer}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Clone of :" Grid.Column="0" Grid.Row="3" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="3" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding CloneOf}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding CloneOf}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Rom of :" Grid.Column="0" Grid.Row="4" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="4" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding RomOf}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding RomOf}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Category :" Grid.Column="0" Grid.Row="5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="5" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding Category}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding Category}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Serial / Game ID :" Grid.Column="2" Grid.Row="5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="3" Grid.Row="5" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding SerialGameId}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding SerialGameId}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Year :" Grid.Column="0" Grid.Row="6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="6" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding Year}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding Year}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
         <TextBlock Text="Version :" Grid.Column="2" Grid.Row="6" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="3" Grid.Row="6" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
-            <TextBlock Text="{Binding Version}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding Version}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
 
     </Grid>

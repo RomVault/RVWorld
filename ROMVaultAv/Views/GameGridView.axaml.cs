@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using RomVaultAv.Helper;
 using RomVaultAv.Models;
 
 namespace RomVaultAv.Views;
@@ -12,6 +13,7 @@ public partial class GameGridView : UserControl
     public GameGridView()
     {
         InitializeComponent();
+        GamesGrid.CellPointerPressed += GridCopy.OnCellPointerPressed;
 
         AddHandler(PointerPressedEvent, OnPointerPressedPreview, RoutingStrategies.Tunnel);
     }
