@@ -12,3 +12,4 @@
 * Trrntzip         --  Trrntzip core library code
 * TrrntzipCMD      --  Commandline version of Trrntzip
 * TrrntzipUI       --  UI version of Trrntzip
+* RomVaultCmd      --  [Experimental NKDS snapshots](RomVaultCmd/Nkds/README.md)

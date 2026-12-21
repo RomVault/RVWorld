@@ -39,6 +39,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Libraries\RVUtils\RVUtils.csproj" />
     <ProjectReference Include="..\RomVaultCore\RomVaultCore.csproj" />
+    <ProjectReference Include="..\Libraries\RVNkds\RVNkds.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -25,6 +25,7 @@ public partial class TopMenuViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(RomVaultSettingsCommand))]
     [NotifyCanExecuteChangedFor(nameof(DirectoryDATRulesCommand))]
     [NotifyCanExecuteChangedFor(nameof(DirectoryMappingsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(NkdsSnapshotsCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddToSortCommand))]
     public partial bool IsIdle { get; set; } = true;
 
@@ -40,6 +41,8 @@ public partial class TopMenuViewModel : ViewModelBase
 
     public event EventHandler? ShowDirectorySettingsRequested;
     public event EventHandler? ShowDirectoryMappingsRequested;
+    public bool SupportsNkds => RVNkds.Workspace.Supported;
+    public event EventHandler? NkdsSnapshotsRequested;
     public event EventHandler? ShowSettingsRequested;
     public event EventHandler? AddToSortRequested;
     public event EventHandler? AboutRequested;
@@ -88,6 +91,9 @@ public partial class TopMenuViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void DirectoryMappings() => ShowDirectoryMappingsRequested?.Invoke(this, EventArgs.Empty);
 
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private void NkdsSnapshots() => NkdsSnapshotsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void AddToSort() => AddToSortRequested?.Invoke(this, EventArgs.Empty);

@@ -12,9 +12,11 @@ using RomVaultCore.ReadDat;
 using RomVaultCore.RvDB;
 using RomVaultCore.Scanner;
 using RomVaultCore.Utils;
+using RVNkds;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -67,6 +69,7 @@ public partial class MainWindowViewModel : ViewModelBase
         TopMenu.ShowDirectoryMappingsRequested += (sender, e) => ShowDirectoryMappings("RomVault", false);
         TopMenu.ShowIconKeyRequested += (sender, e) => ShowIconKey();
         TopMenu.ShowSettingsRequested += OnShowSettingsRequested;
+        TopMenu.NkdsSnapshotsRequested += OnNkdsSnapshotsRequested;
         TopMenu.AddToSortRequested += OnAddToSortRequested;
         TopMenu.AboutRequested += async (sender, e) => { if (MainWindow is { } w) await new Views.AboutView().ShowDialog(w); };
 
@@ -78,6 +81,7 @@ public partial class MainWindowViewModel : ViewModelBase
         LeftButtons.TreePresetClicked += OnTreePresetClicked;
 
         Tree.RowSelected += OnTreeRowSelected;
+        Tree.Rebuilt += RefreshSnapshotStatus;
         Tree.RowChecked += OnTreeRowChecked;
         Tree.DirSettingsRequested += (sender, node) => ShowDirectorySettings(node.dTree.TreeFullName, true);
         Tree.DirMappingsRequested += (sender, node) => ShowDirectoryMappings(node.dTree.TreeFullName, true);
@@ -254,6 +258,74 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
 
+    [ObservableProperty] public partial NkdsViewModel? Nkds { get; set; }
+
+    internal async Task CheckArchiveIfDue(bool startup = false)
+    {
+        try
+        {
+            if (Nkds == null && File.Exists(Workspace.ProfilePath))
+                Nkds = new NkdsViewModel(Workspace.ProfilePath);
+            if (startup && Nkds != null)
+            {
+                await Nkds.ReconnectAsync();
+                if (_statusScan == null)
+                    RefreshSnapshotStatus();
+            }
+            else if (Nkds != null)
+                await Nkds.CheckIfDue(DateTime.UtcNow);
+        }
+        catch (Exception ex)
+        {
+            // A broken profile is also reported when opening the manager.
+            System.Diagnostics.Trace.TraceError(ex.Message);
+        }
+    }
+
+    // Check on the worker thread. A stale FUSE mount can block on network I/O.
+    private WorkerStart CheckWorkingCopies(WorkerStart start) => worker =>
+    {
+        if (Workspace.Supported)
+        {
+            try
+            {
+                if (Nkds?.BlocksChanges == true)
+                    throw new IOException("Wait for NKDS to finish or open NKDS snapshots to cancel before scanning or fixing ROMs.");
+                Workspace.Load(Workspace.ProfilePath)?.CheckMappings(Settings.rvSettings.DirMappings.Select(m => m.DirPath));
+            }
+            catch (Exception ex)
+            {
+                worker.Report(new bgwShowError(Workspace.ProfilePath, ex.Message));
+                worker.Report(new bgwText(ex.Message));
+                worker.Cancel();
+                return;
+            }
+        }
+        if (!worker.CancellationPending)
+            start(worker);
+    };
+
+    private async void OnNkdsSnapshotsRequested(object? sender, EventArgs e)
+    {
+        if (Working || MainWindow is not { } owner)
+            return;
+
+        try
+        {
+            Nkds ??= new NkdsViewModel(Workspace.ProfilePath);
+            Working = true;
+            await new NkdsView { DataContext = Nkds }.ShowDialog(owner);
+        }
+        catch (Exception ex)
+        {
+            await Helper.MessageBox.ShowAsync(owner, ex.Message, "NKDS snapshots");
+        }
+        finally
+        {
+            Working = false;
+        }
+    }
+
     private async void OnShowSettingsRequested(object? sender, EventArgs e)
     {
         Window? owner = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -314,9 +386,15 @@ public partial class MainWindowViewModel : ViewModelBase
             UpdateDats();
     }
 
-    private static void ShowDirectoryMappings(string location, bool singleRuleMode)
+    private void ShowDirectoryMappings(string location, bool singleRuleMode)
     {
+        if (Nkds?.BlocksChanges == true && MainWindow is { } window)
+        {
+            _ = Helper.MessageBox.ShowAsync(window, "Finish or cancel NKDS verification before changing mappings.", "NKDS snapshots");
+            return;
+        }
         Views.DirectoryMappingsView view = new Views.DirectoryMappingsView(location, singleRuleMode);
+        view.Closed += (_, _) => RefreshSnapshotStatus();
         Window? owner = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (owner is null)
             view.Show();
@@ -472,6 +550,7 @@ public partial class MainWindowViewModel : ViewModelBase
         TopMenu.IsIdle = !value;
         LeftButtons.IsIdle = !value;
         Tree.IsIdle = !value;
+        RefreshSnapshotStatus();
     }
 
 
@@ -578,7 +657,7 @@ public partial class MainWindowViewModel : ViewModelBase
         FileScanning.StartAt = StartAt;
         FileScanning.EScanLevel = sd;
 
-        ScanRomsWindow = new Views.ProgressWindow("Scanning Dirs", FileScanning.ScanFiles, Finish, false);
+        ScanRomsWindow = new Views.ProgressWindow("Scanning Dirs", CheckWorkingCopies(FileScanning.ScanFiles), Finish, false);
         if (onClosed is not null)
             ScanRomsWindow.Closed += onClosed;
         Start();
@@ -592,7 +671,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void FindFixes(bool showLog = false, EventHandler? onClosed = null)
     {
-        FindFixesWindow = new ProgressWindow("Finding Fixes", RomVaultCore.FindFix.FindFixes.ScanFiles, Finish, false, showLog);
+        FindFixesWindow = new ProgressWindow("Finding Fixes", CheckWorkingCopies(RomVaultCore.FindFix.FindFixes.ScanFiles), Finish, false, showLog);
         if (onClosed is not null)
             FindFixesWindow.Closed += onClosed;
         Start();
@@ -606,7 +685,18 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void FixFiles(bool closeOnExit = false, EventHandler? onClosed = null)
     {
-        FixFilesWindow = new ProgressWindowFix(Fix.PerformFixes, Finish, closeOnExit);
+        var result = FixResult.Failed;
+        FixFilesWindow = new ProgressWindowFix(CheckWorkingCopies(worker => result = Fix.Run(worker)), Finish, closeOnExit);
+        if (Workspace.Supported && FixFilesWindow.DataContext is ProgressWindowFixViewModel progress)
+        {
+            progress.AfterFix = async (updates, cancellation) =>
+            {
+                if (result != FixResult.Changed || !File.Exists(Workspace.ProfilePath))
+                    return null;
+                Nkds ??= new NkdsViewModel(Workspace.ProfilePath);
+                return await Nkds.SaveAfterFixAsync(updates, cancellation);
+            };
+        }
         if (onClosed is not null)
             FixFilesWindow.Closed += onClosed;
         Start();

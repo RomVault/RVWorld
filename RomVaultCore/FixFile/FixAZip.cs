@@ -82,6 +82,7 @@ namespace RomVaultCore.FixFile
             }
 
 
+            Report.Changed = true;
             FixFileUtils.CheckCreateDirectories(fixZip.Parent);
 
             string filename = fixZip.FullName;

@@ -54,7 +54,9 @@ namespace RomVaultCore.RvDB
             DirRoot.ChildAdd(ts);
         }
 
-        public static void Write()
+        public static void Write() => TryWrite();
+
+        public static bool TryWrite()
         {
             string tname = Settings.rvSettings.CacheFile + "_tmp";
             if (File.Exists(tname))
@@ -88,7 +90,7 @@ namespace RomVaultCore.RvDB
             catch (Exception e)
             {
                 ReportError.Show($"Error Writing Cache File, your cache is now out of date, fix this error and rescan: {e.Message}");
-                return;
+                return false;
             }
 
             if (File.Exists(Settings.rvSettings.CacheFile))
@@ -111,6 +113,7 @@ namespace RomVaultCore.RvDB
             }
 
             File.Move(tname, Settings.rvSettings.CacheFile);
+            return true;
         }
 
         public static void Read(ThreadWorker thWrk)

@@ -70,7 +70,7 @@ namespace RVIO
 
             if (!(Exists = fi.Exists)) return;
 
-            Length = fi.Length;
+            Length = NkdsLink.Length(fi);
             try { LastWriteTime = fi.LastWriteTimeUtc.Ticks; } catch { LastWriteTime = 0; }
             try { LastAccessTime = fi.LastAccessTimeUtc.Ticks; } catch { LastAccessTime = 0; }
             try { CreationTime = fi.CreationTimeUtc.Ticks; } catch { CreationTime = 0; }
@@ -151,16 +151,18 @@ namespace RVIO
                 {
                     try
                     {
-                        FileInfo lFi = new FileInfo(tDi.Name, Path.Combine(FullName, tDi.Name)) { Length = tDi.Length };
+                        FileInfo lFi = new FileInfo(tDi.Name, Path.Combine(FullName, tDi.Name)) { Length = NkdsLink.Length(tDi) };
                         try { lFi.LastWriteTime = tDi.LastWriteTimeUtc.Ticks; } catch { lFi.LastWriteTime = 0; }
                         try { lFi.LastAccessTime = tDi.LastAccessTimeUtc.Ticks; } catch { lFi.LastAccessTime = 0; }
                         try { lFi.CreationTime = tDi.CreationTimeUtc.Ticks; } catch { lFi.CreationTime = 0; }
 
                         files.Add(lFi);
                     }
+                    catch (NkdsReadException) { throw; }
                     catch { }
                 }
             }
+            catch (NkdsReadException) { throw; }
             catch
             {
             }
@@ -197,7 +199,7 @@ namespace RVIO
     {
         public static bool Exists(string path)
         {
-            return System.IO.File.Exists(NameFix.AddLongPathPrefix(path));
+            return NkdsLink.Exists(NameFix.AddLongPathPrefix(path));
         }
         public static void Copy(string sourceFileName, string destfileName)
         {
@@ -205,11 +207,14 @@ namespace RVIO
         }
         public static void Copy(string sourceFileName, string destFileName, bool overwrite)
         {
+            if (overwrite) NkdsLink.Materialize(destFileName);
             System.IO.File.Copy(NameFix.AddLongPathPrefix(sourceFileName), NameFix.AddLongPathPrefix(destFileName), overwrite);
         }
 
         public static void Move(string sourceFileName, string destFileName)
         {
+            if (System.IO.Path.GetDirectoryName(sourceFileName) != System.IO.Path.GetDirectoryName(destFileName))
+                NkdsLink.Materialize(sourceFileName);
             System.IO.File.Move(NameFix.AddLongPathPrefix(sourceFileName), NameFix.AddLongPathPrefix(destFileName));
         }
 
@@ -220,10 +225,12 @@ namespace RVIO
 
         public static void WriteAllBytes(string path, byte[] data)
         {
+            NkdsLink.Materialize(path);
             System.IO.File.WriteAllBytes(NameFix.AddLongPathPrefix(path), data);
         }
         public static void WriteAllText(string path, string contents)
         {
+            NkdsLink.Materialize(path);
             System.IO.File.WriteAllText(NameFix.AddLongPathPrefix(path), contents);
         }
 
@@ -232,7 +239,7 @@ namespace RVIO
         {
             try
             {
-                System.IO.File.SetAttributes(NameFix.AddLongPathPrefix(path), (System.IO.FileAttributes)fileAttributes);
+                NkdsLink.SetAttributes(NameFix.AddLongPathPrefix(path), fileAttributes);
                 Error.ErrorMessage = "";
                 Error.ErrorCode = 0; 
                 return true;
@@ -401,6 +408,7 @@ namespace RVIO
             {
                 Error.ErrorMessage = "";
                 Error.ErrorCode = 0;
+                NkdsLink.Materialize(path);
                 stream = new System.IO.FileStream(NameFix.AddLongPathPrefix(path), FileMode.Open, FileAccess.ReadWrite, FileShare.None, bufferSize);
                 return 0;
             }
@@ -419,6 +427,7 @@ namespace RVIO
         {
             try
             {
+                NkdsLink.Materialize(path);
                 stream = new System.IO.FileStream(NameFix.AddLongPathPrefix(path), FileMode.Create, FileAccess.ReadWrite, FileShare.None, bufferSize);
                 Error.ErrorMessage = "";
                 Error.ErrorCode = 0;

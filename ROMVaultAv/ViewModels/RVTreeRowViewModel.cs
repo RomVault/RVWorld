@@ -1,4 +1,5 @@
 using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
 using RomVaultAv.Helper;
 using RomVaultCore;
 using RomVaultCore.RvDB;
@@ -12,6 +13,8 @@ public partial class RVTreeRowViewModel : ViewModelBase
 {
 
     public RvFile dTree { get; }
+    [ObservableProperty] public partial string SnapshotStatus { get; set; } = "";
+    [ObservableProperty] public partial string SnapshotDetail { get; set; } = "";
 
     public RVTreeRowViewModel? Parent { get; }
 

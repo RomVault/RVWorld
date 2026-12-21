@@ -30,7 +30,7 @@ public partial class ProgressWindow : Window
     }
 
     /// <summary>
-    /// True if the user pressed Cancel while the job was running.
+    /// True if the user or the worker cancelled the job.
     /// </summary>
     public bool Cancelled => (DataContext as ProgressWindowViewModel)?.Cancelled ?? false;
 

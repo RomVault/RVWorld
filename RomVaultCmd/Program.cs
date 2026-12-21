@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using RomVaultCore;
@@ -7,6 +8,7 @@ using RomVaultCore.FixFile;
 using RomVaultCore.ReadDat;
 using RomVaultCore.RvDB;
 using RomVaultCore.Scanner;
+using RVNkds;
 
 namespace RomVaultCmd
 {
@@ -22,6 +24,12 @@ namespace RomVaultCmd
 
         static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "nkds")
+            {
+                Environment.ExitCode = Nkds.Command.Run(args[1..]);
+                return;
+            }
+
             if (args.Length == 0)
             {
                 ShowHelp();
@@ -98,6 +106,7 @@ namespace RomVaultCmd
             Console.WriteLine("");
             Console.WriteLine("Options:");
             Console.WriteLine("");
+            Console.WriteLine("nkds help    : NKDS snapshots (experimental)");
             Console.WriteLine("-help    -?  : Show this help");
             Console.WriteLine("-update  -u  : Update DATs");
             Console.WriteLine("-scan    -s  : Scan ROMs");
@@ -117,10 +126,15 @@ namespace RomVaultCmd
             Console.WriteLine("");
             Console.WriteLine("");
 
+            if ((doScanROMs || doFindFixes) && !WorkingCopiesAvailable())
+                return;
+
             if (doUpdateDATs)
             {
                 _thWrk = new ThreadWorker(DatUpdate.UpdateDat) { wReport = BgwProgressChanged };
                 _thWrk.Start();
+                if (WorkerCancelled())
+                    return;
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
@@ -131,6 +145,8 @@ namespace RomVaultCmd
                 FileScanning.EScanLevel = EScanLevel.Level2;
                 _thWrk = new ThreadWorker(FileScanning.ScanFiles) { wReport = BgwProgressChanged };
                 _thWrk.Start();
+                if (WorkerCancelled())
+                    return;
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
@@ -139,19 +155,83 @@ namespace RomVaultCmd
             {
                 _thWrk = new ThreadWorker(FindFixes.ScanFiles) { wReport = BgwProgressChanged };
                 _thWrk.Start();
+                if (WorkerCancelled())
+                    return;
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
 
             if (doFixROMs)
             {
-                _thWrk = new ThreadWorker(Fix.PerformFixes) { wReport = BgwProgressChanged };
+                // The mount may have disappeared during a long scan or fix search.
+                if (!WorkingCopiesAvailable())
+                    return;
+                _thWrk = new ThreadWorker(FixAndSave) { wReport = BgwProgressChanged };
                 _thWrk.Start();
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
         }
 
+
+        private static bool WorkerCancelled()
+        {
+            if (!_thWrk.CancellationPending)
+                return false;
+            Environment.ExitCode = 1;
+            return true;
+        }
+
+        private static void FixAndSave(ThreadWorker worker)
+        {
+            using var stop = new CancellationTokenSource();
+            worker.wCancel = stop.Cancel;
+            try
+            {
+                var result = Fix.Run(worker);
+                if (result is FixResult.Failed or FixResult.Cancelled || worker.CancellationPending)
+                {
+                    Environment.ExitCode = 1;
+                    return;
+                }
+                if (result != FixResult.Changed || !Workspace.Supported)
+                    return;
+
+                var profile = Workspace.Load(Workspace.ProfilePath);
+                if (profile?.AutoSaveAfterFix != true)
+                    return;
+                using var session = new MountSession();
+                Console.WriteLine(profile.SaveAfterFix(RvFile.GetPhysicalPath("RomVault"), session,
+                    saved => saved.Write(Workspace.ProfilePath), Console.WriteLine, stop.Token, DatVersions.Loaded));
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Check the repaired files and NKDS snapshot status. {ex.Message}");
+                Environment.ExitCode = 1;
+            }
+            finally
+            {
+                worker.wCancel = null;
+                worker.Finished = true;
+            }
+        }
+
+        private static bool WorkingCopiesAvailable()
+        {
+            if (!Workspace.Supported)
+                return true;
+            try
+            {
+                Workspace.Load(Workspace.ProfilePath)?.CheckMappings(Settings.rvSettings.DirMappings.Select(m => m.DirPath));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"{Workspace.ProfilePath}: {ex.Message}");
+                Environment.ExitCode = 1;
+                return false;
+            }
+        }
 
         private static void StartUpCode(ThreadWorker thWrk)
         {
@@ -164,6 +244,11 @@ namespace RomVaultCmd
 
         private static void BgwProgressChanged(object e)
         {
+            if (e is bgwShowError error)
+            {
+                Console.Error.WriteLine($"{error.filename}: {error.error}");
+                return;
+            }
             if (e is int percent)
             {
                 Console.WriteLine($"{e}");
