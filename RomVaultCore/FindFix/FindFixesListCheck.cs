@@ -60,6 +60,10 @@ namespace RomVaultCore.FindFix
                 return;
             }
 
+            // A lone correct or ToSort file has no other file to fix or duplicate.
+            if (files.Count == 1 && (files[0].RepStatus == RepStatus.Correct || files[0].RepStatus == RepStatus.InToSort))
+                return;
+
             List<RvFile> missingFiles = new List<RvFile>(); // files we dont have that we need
 
             List<RvFile> correctFiles = new List<RvFile>();   // files we have that are in the correct place
