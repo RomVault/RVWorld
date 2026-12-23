@@ -35,6 +35,10 @@
             <Style Selector="DataGridCell">
                 <Setter Property="Background" Value="Transparent"/>
             </Style>
+            <Style Selector="DataGridCell.monospace">
+                <Setter Property="MinHeight" Value="0"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+            </Style>
         </DataGrid.Styles>
         <DataGrid.Columns>
             <DataGridTemplateColumn Header="Got" Width="65">
@@ -46,14 +50,14 @@
             </DataGridTemplateColumn>
             <DataGridTextColumn Header="ROM (File)" Binding="{Binding rName}" Width="150"/>
             <DataGridTextColumn Header="Merge" Binding="{Binding rMerge}" Width="60"/>
-            <DataGridTextColumn Header="Size" Binding="{Binding rSize}" Width="60"/>
-            <DataGridTextColumn Header="CRC32" Binding="{Binding rCRC32}" Width="175"/>
-            <DataGridTextColumn Header="SHA1" Binding="{Binding rSHA1}" Width="150"/>
-            <DataGridTextColumn Header="MD5" Binding="{Binding rMD5}" Width="150"/>
-            <DataGridTextColumn Header="AltSize" Binding="{Binding rAltSize}" Width="60" IsVisible="{Binding HasAltValues}"/>
-            <DataGridTextColumn Header="AltCRC32" Binding="{Binding rAltCRC32}" Width="175" IsVisible="{Binding HasAltValues}"/>
-            <DataGridTextColumn Header="AltSHA1" Binding="{Binding rAltSHA1}" Width="150" IsVisible="{Binding HasAltValues}"/>
-            <DataGridTextColumn Header="AltMD5" Binding="{Binding rAltMD5}" Width="150" IsVisible="{Binding HasAltValues}"/>
+            <DataGridTextColumn Header="Size" Binding="{Binding rSize}" Width="60" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
+            <DataGridTextColumn Header="CRC32" Binding="{Binding rCRC32}" Width="175" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
+            <DataGridTextColumn Header="SHA1" Binding="{Binding rSHA1}" Width="150" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
+            <DataGridTextColumn Header="MD5" Binding="{Binding rMD5}" Width="150" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
+            <DataGridTextColumn Header="AltSize" Binding="{Binding rAltSize}" Width="60" IsVisible="{Binding HasAltValues}" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
+            <DataGridTextColumn Header="AltCRC32" Binding="{Binding rAltCRC32}" Width="175" IsVisible="{Binding HasAltValues}" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
+            <DataGridTextColumn Header="AltSHA1" Binding="{Binding rAltSHA1}" Width="150" IsVisible="{Binding HasAltValues}" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
+            <DataGridTextColumn Header="AltMD5" Binding="{Binding rAltMD5}" Width="150" IsVisible="{Binding HasAltValues}" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
             <DataGridTextColumn Header="Status" Binding="{Binding rStatus}" Width="175" IsVisible="{Binding HasStatusValues}"/>
             <DataGridTextColumn Header="Modified Date/Time" Binding="{Binding rFileModDate}" Width="175" IsVisible="{Binding HasFileModDateValues}"/>
             <DataGridTextColumn Header="ZipIndex" Binding="{Binding rZipIndex}" Width="175"/>

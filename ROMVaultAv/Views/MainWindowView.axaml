@@ -63,7 +63,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="80"/>
                 <ColumnDefinition Width="400" MinWidth="300"/>
-                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="6"/>
                 <ColumnDefinition Width="*" MinWidth="100"/>
             </Grid.ColumnDefinitions>
 
@@ -74,7 +74,7 @@
 
             <ContentControl Grid.Column="1" Grid.Row="1" Content="{Binding Tree}"/>
 
-            <GridSplitter Grid.Column="2" Grid.Row="0" ResizeDirection="Columns" Background="DarkGray" Width="4" Grid.RowSpan="2" ToolTip.Tip="Drag to resize the DAT tree"/>
+            <GridSplitter Grid.Column="2" Grid.Row="0" ResizeDirection="Columns" Width="4" Grid.RowSpan="2" ToolTip.Tip="Drag to resize the DAT tree"/>
 
             <Grid Grid.Column="3" Grid.Row="0"
                   ColumnDefinitions="*,220"
@@ -88,13 +88,13 @@
             <Grid Grid.Column="3" Grid.Row="1" ColumnDefinitions="*" ColumnSpacing="6">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" MinHeight="80"/>
-                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="6"/>
                     <RowDefinition Height="*" MinHeight="80"/>
                 </Grid.RowDefinitions>
 
 
                 <ContentControl Grid.Column="0" Grid.Row="0" Content="{Binding GameGrid}"/>
-                <GridSplitter Grid.Column="0" Grid.Row="1" ResizeDirection="Rows" Background="DarkGray" Height="4" ToolTip.Tip="Drag to resize"/>
+                <GridSplitter Grid.Column="0" Grid.Row="1" ResizeDirection="Rows" Height="4" ToolTip.Tip="Drag to resize"/>
                 <ContentControl Grid.Column="0" Grid.Row="2" Content="{Binding RomGrid}"/>
             </Grid>
         </Grid>

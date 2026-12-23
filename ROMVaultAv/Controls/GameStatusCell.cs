@@ -40,8 +40,7 @@ namespace RomVaultAv.Controls
         public override void Render(DrawingContext context) => DrawCell(context);
 
         /// <summary>
-        /// The grid's background: the DataGrid's own brush if it has a visible one, otherwise the theme
-        /// background that shows through it (white in Light, dark in Dark, like Dark.dark.bgColor1).
+        /// Use the grid's visible background, or the shared theme region background when it is transparent.
         /// </summary>
         private IBrush GridBackground()
         {
@@ -49,7 +48,7 @@ namespace RomVaultAv.Controls
             if (gridBrush is not null && !(gridBrush is ISolidColorBrush solid && solid.Color.A == 0))
                 return gridBrush;
 
-            return ThemeBrush("SystemControlBackgroundAltHighBrush", Brushes.White);
+            return ThemeBrush("SystemRegionBrush", Brushes.White);
         }
 
         private IBrush ThemeBrush(string key, IBrush fallback) =>
