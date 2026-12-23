@@ -69,7 +69,7 @@ public partial class GameNode : ObservableObject
             }
 
 
-            return Color.FromRgb(255, 255, 255);
+            return Color.FromRgb(217, 217, 217);
 
         }
     }

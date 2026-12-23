@@ -16,10 +16,11 @@
 		</DataTemplate>
 	</UserControl.DataTemplates>
 	<Grid
-        ColumnDefinitions="100,*,140,*"
-        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-        ColumnSpacing="6"
-        RowSpacing="-1">
+		Background="{DynamicResource InfoBackgroundBrush}"
+		ColumnDefinitions="100,*,140,*"
+		RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+		ColumnSpacing="6"
+		RowSpacing="-1">
 		<TextBlock Text="Name :" Grid.Column="0" Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
 		<Border Grid.Column="1" Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
 			<Grid ColumnDefinitions="*,Auto">
