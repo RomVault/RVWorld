@@ -9,8 +9,14 @@
     <Design.DataContext>
         <vm:GameInfoViewModel/>
     </Design.DataContext>
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:GameLink">
+            <HyperlinkButton Content="{Binding Text}" NavigateUri="{Binding Target}" ToolTip.Tip="{Binding Target}"
+                             Padding="4,0" MinHeight="0" Cursor="Hand"/>
+        </DataTemplate>
+    </UserControl.DataTemplates>
     <Grid
-        ColumnDefinitions="100,*,140,*"
+        ColumnDefinitions="Auto,*,Auto,*,Auto"
         RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
         ColumnSpacing="6"
         RowSpacing="-1">
@@ -18,6 +24,7 @@
         <Border Grid.Column="1" Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
             <TextBlock Text="{Binding Name}" Margin="3,1"  HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
+        <ContentControl Grid.Column="4" Grid.Row="0" Content="{Binding NameLink}" VerticalAlignment="Center"/>
 
         <TextBlock Text="Description :" Grid.Column="0" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
@@ -33,6 +40,7 @@
         <Border Grid.Column="1" Grid.Row="3" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
             <TextBlock Text="{Binding CloneOf}"  Margin="3,1" HorizontalAlignment="Left" VerticalAlignment="Center"/>
         </Border>
+        <ContentControl Grid.Column="4" Grid.Row="3" Content="{Binding CloneLink}" VerticalAlignment="Center"/>
 
         <TextBlock Text="Rom of :" Grid.Column="0" Grid.Row="4" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         <Border Grid.Column="1" Grid.Row="4" Grid.ColumnSpan="3" BorderBrush="{DynamicResource InfoBorderBrush}" BorderThickness="1">
