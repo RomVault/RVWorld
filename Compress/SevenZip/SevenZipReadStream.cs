@@ -313,40 +313,38 @@ namespace Compress.SevenZip
 
         public ZipReturn ZipFileCloseReadStream()
         {
-            if (_streamIndex != -1)
+            if (_streamIndex != -1 && _header.StreamsInfo != null)
             {
-                if (_header.StreamsInfo != null)
+                Folder folder = _header.StreamsInfo.Folders[_streamIndex];
+                foreach (Coder c in folder.Coders)
                 {
-                    Folder folder = _header.StreamsInfo.Folders[_streamIndex];
-
-                    foreach (Coder c in folder.Coders)
-                    {
-                        Stream ds = c?.DecoderStream;
-                        if (ds == null)
-                        {
-                            continue;
-                        }
-                        ds.Close();
-                        ds.Dispose();
-                        c.DecoderStream = null;
-                    }
-                }
-            }
-            _streamIndex = -1;
-
-            if (_header?.StreamsInfo != null)
-            {
-                foreach (PackedStreamInfo psi in _header.StreamsInfo.PackedStreams)
-                {
-                    if (psi?.PackedStream == null)
-                    {
+                    Stream ds = c?.DecoderStream;
+                    if (ds == null)
                         continue;
-                    }
+
+                    ds.Close();
+                    ds.Dispose();
+                    c.DecoderStream = null;
+                }
+
+                // Only the active folder opens packed streams, starting at its base index.
+                PackedStreamInfo[] streams = _header.StreamsInfo.PackedStreams;
+                for (int i = 0; i < folder.PackedStreamIndices.Length; i++)
+                {
+                    ulong index = folder.PackedStreamIndexBase + (ulong)i;
+                    if (index >= (ulong)streams.Length)
+                        break;
+
+                    PackedStreamInfo psi = streams[index];
+                    if (psi?.PackedStream == null)
+                        continue;
+
                     psi.PackedStream.Close();
                     psi.PackedStream.Dispose();
                     psi.PackedStream = null;
                 }
             }
+            _streamIndex = -1;
             return ZipReturn.ZipGood;
         }
 
