@@ -3,6 +3,8 @@ using Compress.File;
 using Compress.SevenZip;
 using Compress.StructuredZip;
 using Compress.ThreadReaders;
+using Compress.Support.Utils;
+using System.Security.Cryptography;
 using Compress.ZipFile;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -252,10 +254,19 @@ public class FileScan
             int maxHeaderSize = 512;
             long sizetogo = (long)totalSize;
             int sizenow = maxHeaderSize < sizetogo ? maxHeaderSize : (int)sizetogo;
-            if (sizenow > 0)
-                inStream.Read(_buffer0, 0, sizenow);
+            bool smallFile = fullScan && totalSize <= 64 * 1024 && (progress == null || sizetotal == 0);
+            int bytesToRead = smallFile ? (int)totalSize : sizenow;
+            int offset = 0;
+            while (offset < bytesToRead)
+            {
+                int read = inStream.Read(_buffer0, offset, bytesToRead - offset);
+                if (read == 0)
+                    throw new System.IO.EndOfStreamException();
+                offset += read;
+            }
 
             scannedFile.HeaderFileType = FileHeaderReader.GetType(_buffer0, sizenow, out int actualHeaderSize);
+            sizenow = bytesToRead;
 
             // if the file has no header then just use the main hash checkers.
             if (scannedFile.HeaderFileType == HeaderFileType.Nothing || actualHeaderSize == 0)
@@ -267,6 +278,28 @@ public class FileScan
                     putbuffer(_buffer1);
                     return 0;
                 }
+
+                // Starting a reader and a thread per hash costs more than hashing a small file inline.
+                if (smallFile)
+                {
+                    scannedFile.CRC = CRC.CalculateDigestB(_buffer0, 0, (uint)sizenow);
+                    using (var md5 = MD5.Create())
+                        scannedFile.MD5 = md5.ComputeHash(_buffer0, 0, sizenow);
+                    using (var sha1 = SHA1.Create())
+                        scannedFile.SHA1 = sha1.ComputeHash(_buffer0, 0, sizenow);
+                    scannedFile.StatusFlags |= FileStatus.CRCVerified | FileStatus.MD5Verified | FileStatus.SHA1Verified;
+                    if (scanSHA256)
+                    {
+                        using var sha256 = SHA256.Create();
+                        scannedFile.SHA256 = sha256.ComputeHash(_buffer0, 0, sizenow);
+                        scannedFile.StatusFlags |= FileStatus.SHA256Verified;
+                    }
+                    scannedFile.AltCRC = scannedFile.AltMD5 = scannedFile.AltSHA1 = scannedFile.AltSHA256 = null;
+                    putbuffer(_buffer0);
+                    putbuffer(_buffer1);
+                    return 0;
+                }
+
                 // no header found so just push the initial buffer read into the hash checkers.
                 // and then continue with the rest of the file.
                 tcrc32 = new ThreadCRC();
