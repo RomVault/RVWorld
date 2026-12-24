@@ -64,29 +64,51 @@ namespace RomVaultCore.FindFix
                 _thWrk.Report(_progressCounter++);
 
 
-                FileGroup[] fileGroupsSHA1Sorted = null;
-                FileGroup[] fileGroupsMD5Sorted = null;
-                FileGroup[] fileGroupsAltCRCSorted = null;
-                FileGroup[] fileGroupsAltSHA1Sorted = null;
-                FileGroup[] fileGroupsAltMD5Sorted = null;
+                bool needSHA1 = false, needMD5 = false;
+                bool needAltCRC = false, needAltSHA1 = false, needAltMD5 = false;
+                foreach (RvFile file in filesMissing)
+                {
+                    // MergeGotFiles only creates groups with a CRC. If the missing file has
+                    // one, the CRC lookup already checks every possible exact match.
+                    if (file.CRC == null)
+                    {
+                        needSHA1 |= file.SHA1 != null;
+                        needMD5 |= file.MD5 != null;
+                    }
 
-                Thread t1 = new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindSHA1, FamilySortSHA1, out fileGroupsSHA1Sorted));
-                Thread t2 = new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindMD5, FamilySortMD5, out fileGroupsMD5Sorted));
-                Thread t3 = new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindAltCRC, FamilySortAltCRC, out fileGroupsAltCRCSorted));
-                Thread t4 = new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindAltSHA1, FamilySortAltSHA1, out fileGroupsAltSHA1Sorted));
-                Thread t5 = new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindAltMD5, FamilySortAltMD5, out fileGroupsAltMD5Sorted));
+                    // Alternate hashes can exist without an alternate CRC.
+                    if (file.HeaderFileType == HeaderFileType.Nothing)
+                        continue;
 
-                t1.Start();
-                t2.Start();
-                t3.Start();
-                t4.Start();
-                t5.Start();
+                    needAltCRC |= file.CRC != null;
+                    needAltSHA1 |= file.SHA1 != null;
+                    needAltMD5 |= file.MD5 != null;
+                    if (needSHA1 && needMD5 && needAltCRC && needAltSHA1 && needAltMD5)
+                        break;
+                }
 
-                t1.Join();
-                t2.Join();
-                t3.Join();
-                t4.Join();
-                t5.Join();
+                FileGroup[] fileGroupsSHA1Sorted = Array.Empty<FileGroup>();
+                FileGroup[] fileGroupsMD5Sorted = Array.Empty<FileGroup>();
+                FileGroup[] fileGroupsAltCRCSorted = Array.Empty<FileGroup>();
+                FileGroup[] fileGroupsAltSHA1Sorted = Array.Empty<FileGroup>();
+                FileGroup[] fileGroupsAltMD5Sorted = Array.Empty<FileGroup>();
+
+                List<Thread> indexes = new List<Thread>(5);
+                if (needSHA1)
+                    indexes.Add(new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindSHA1, FamilySortSHA1, out fileGroupsSHA1Sorted)));
+                if (needMD5)
+                    indexes.Add(new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindMD5, FamilySortMD5, out fileGroupsMD5Sorted)));
+                if (needAltCRC)
+                    indexes.Add(new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindAltCRC, FamilySortAltCRC, out fileGroupsAltCRCSorted)));
+                if (needAltSHA1)
+                    indexes.Add(new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindAltSHA1, FamilySortAltSHA1, out fileGroupsAltSHA1Sorted)));
+                if (needAltMD5)
+                    indexes.Add(new Thread(() => FastArraySort.SortWithFilter(fileGroupsCRCSorted, FindAltMD5, FamilySortAltMD5, out fileGroupsAltMD5Sorted)));
+
+                foreach (Thread index in indexes)
+                    index.Start();
+                foreach (Thread index in indexes)
+                    index.Join();
 
                 /*
                 _thWrk.Report(new bgwText("Index creation on got SHA1"));
