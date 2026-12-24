@@ -46,15 +46,17 @@ namespace RomVaultCore.RvDB
             GameId = 27
         }
 
-        private readonly List<GameMetaData> _gameMetaData = new List<GameMetaData>();
+        private List<GameMetaData> _gameMetaData;
              
 
 
         public RvGame(BinaryReader br)
         {
             byte c = br.ReadByte();
-            _gameMetaData.Clear();
-            _gameMetaData.Capacity = c;
+            if (c == 0)
+                return;
+
+            _gameMetaData = new List<GameMetaData>(c);
             for (byte i = 0; i < c; i++)
             {
                 _gameMetaData.Add(new GameMetaData(br));
@@ -127,7 +129,10 @@ namespace RomVaultCore.RvDB
 
         public void Write(BinaryWriter bw)
         {
-            bw.Write((byte)_gameMetaData.Count);
+            bw.Write((byte)(_gameMetaData?.Count ?? 0));
+            if (_gameMetaData == null)
+                return;
+
             foreach (GameMetaData gameMD in _gameMetaData)
             {
                 gameMD.Write(bw);
@@ -141,6 +146,9 @@ namespace RomVaultCore.RvDB
                 return;
             }
 
+            if (_gameMetaData == null)
+                _gameMetaData = new List<GameMetaData>();
+
             int pos = 0;
             while (pos < _gameMetaData.Count && _gameMetaData[pos].Id < id)
             {
@@ -152,6 +160,9 @@ namespace RomVaultCore.RvDB
 
         public string GetData(GameData id)
         {
+            if (_gameMetaData == null)
+                return "";
+
             foreach (GameMetaData gameMD in _gameMetaData)
             {
                 if (id == gameMD.Id)
@@ -167,7 +178,7 @@ namespace RomVaultCore.RvDB
         }
               
 
-        private class GameMetaData
+        private readonly struct GameMetaData
         {
             public GameMetaData(GameData id, string value)
             {
