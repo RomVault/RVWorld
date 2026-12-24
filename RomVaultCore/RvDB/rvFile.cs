@@ -69,6 +69,7 @@ namespace RomVaultCore.RvDB
                 _ZipDatStruct |= 0x80;
         }
 
+        public bool IsPasswordProtected { get; internal set; }
         public ZipStructure ZipStruct; // Structure of Zip Found as a file
 
         public ZipStructure newZipStruct => (DatStatus == DatStatus.NotInDat || DatStatus == DatStatus.InToSort)
@@ -399,6 +400,8 @@ namespace RomVaultCore.RvDB
             HasChildren = 1 << 18, //0x40000,
             ToSortStatus = 1 << 19, //0x80000,
             MIAStatus = 1 << 20, //0x100000
+            PasswordProtected = 1 << 21,
+            ArchiveErrorChecked = 1 << 22,
         }
 
 
@@ -437,6 +440,10 @@ namespace RomVaultCore.RvDB
             if (_toSortType != ToSortDirType.None) fFlags |= FileFlags.ToSortStatus;
 
             if (_MIAStatus != MIAStatus.None) fFlags |= FileFlags.MIAStatus;
+
+            if (IsPasswordProtected) fFlags |= FileFlags.PasswordProtected;
+            if (_gotStatus == GotStatus.Corrupt && DBTypeGet.isCompressedDir(FileType))
+                fFlags |= FileFlags.ArchiveErrorChecked;
 
             bw.Write((uint)fFlags);
 
@@ -586,6 +593,11 @@ namespace RomVaultCore.RvDB
                 }
 
                 ZipStruct = (ZipStructure)br.ReadByte();
+                IsPasswordProtected = (fFlags & FileFlags.PasswordProtected) != 0;
+
+                // Older caches classified encrypted archives as corrupt. Retry them once.
+                if (_gotStatus == GotStatus.Corrupt && (fFlags & FileFlags.ArchiveErrorChecked) == 0)
+                    FileModTimeStamp = long.MinValue;
 
                 // 2024-01-08 : Added to fix change in ZipStructure enum
                 if (FileType == FileType.SevenZip && ZipStruct == ZipStructure.ZipTrrnt)

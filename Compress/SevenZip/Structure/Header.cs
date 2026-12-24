@@ -45,6 +45,12 @@ namespace Compress.SevenZip.Structure
             bw.Write((byte)HeaderProperty.kEnd);
         }
 
+        private static bool IsEncrypted(StreamsInfo streams)
+        {
+            return streams?.Folders != null && Array.Exists(streams.Folders,
+                folder => Array.Exists(folder.Coders, coder => coder.DecoderType == DecompressType.AES));
+        }
+
         public static ZipReturn ReadHeaderOrPackedHeader(Stream stream, long baseOffset, out Header header)
         {
             header = null;
@@ -57,6 +63,9 @@ namespace Compress.SevenZip.Structure
                     {
                         StreamsInfo streamsInfo = new();
                         streamsInfo.Read(br);
+
+                        if (IsEncrypted(streamsInfo))
+                            return ZipReturn.ZipPasswordRequired;
 
                         if (streamsInfo.Folders.Length > 1)
                         {
@@ -92,7 +101,7 @@ namespace Compress.SevenZip.Structure
                     {
                         header = new Header();
                         header.Read(br);
-                        return ZipReturn.ZipGood;
+                        return IsEncrypted(header.StreamsInfo) ? ZipReturn.ZipPasswordRequired : ZipReturn.ZipGood;
                     }
             }
 

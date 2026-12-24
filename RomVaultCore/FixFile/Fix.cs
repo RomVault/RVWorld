@@ -204,7 +204,7 @@ namespace RomVaultCore.FixFile
             {
                 case FileType.Zip:
                 case FileType.SevenZip:
-                    if (!thisSelected)
+                    if (!thisSelected || child.IsPasswordProtected)
                     {
                         return ReturnCode.Good;
                     }

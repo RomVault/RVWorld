@@ -54,6 +54,12 @@ namespace ROMVault.UIElements
         public UIGameGrid()
         {
             InitializeComponent();
+            GameGrid.CellToolTipTextNeeded += (_, e) =>
+            {
+                if (e.ColumnIndex == (int)GameGridColumns.CType && e.RowIndex >= 0 &&
+                    gameGrid != null && e.RowIndex < gameGrid.Length && gameGrid[e.RowIndex].IsPasswordProtected)
+                    e.ToolTipText = "Password-protected archive";
+            };
 
             Type dgvType = GameGrid.GetType();
             PropertyInfo pi = dgvType.GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -169,7 +175,7 @@ namespace ROMVault.UIElements
                     show = show || Settings.rvSettings.chkBoxShowMerged && gAllMerged;
                     show = show || gUnknown;
                     show = show || gInToSort;
-                    show = show || tChildDir.GotStatus == GotStatus.Corrupt;
+                    show = show || tChildDir.GotStatus == GotStatus.Corrupt || tChildDir.IsPasswordProtected;
                     show = show || !(gCorrect || gMissing || gUnknown || gInToSort || gFixes || gMIA || gAllMerged);
 
                     if (!show)
@@ -381,6 +387,13 @@ namespace ROMVault.UIElements
                             using (Graphics g = Graphics.FromImage(bmp))
                             {
                                 g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+
+                                if (tRvDir.IsPasswordProtected)
+                                {
+                                    g.DrawImage(rvImages.GetBitmap("PasswordProtected", false), (bmp.Width - 18) / 2, 0, 18, 18);
+                                    e.Value = bmp;
+                                    break;
+                                }
 
                                 if (bm0 != -1)
                                 {

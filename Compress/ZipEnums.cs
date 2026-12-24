@@ -33,7 +33,8 @@
         ZipTrrntzipIncorrectDirectoryAddedToZip,
         ZipTrrntZipIncorrectDataStream,
         ZipTrrntZipIncorrectDirectorySeparator,
-        ZipUntested
+        ZipUntested,
+        ZipPasswordRequired
 
     }
 

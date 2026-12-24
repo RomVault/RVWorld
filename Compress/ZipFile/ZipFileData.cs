@@ -103,6 +103,9 @@ namespace Compress.ZipFile
                 centralFile.VersionNeededToExtract = br.ReadUInt16(); // Version Needed To Extract
 
                 centralFile.GeneralPurposeBitFlag = br.ReadUInt16();
+                if ((centralFile.GeneralPurposeBitFlag & 1) != 0)
+                    return ZipReturn.ZipPasswordRequired;
+
                 centralFile.CompressionMethod = (ZipCompression)br.ReadUInt16();
 
                 ushort lastModFileTime = br.ReadUInt16();

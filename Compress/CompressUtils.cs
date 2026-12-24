@@ -97,6 +97,12 @@ namespace Compress
                 case ZipReturn.ZipExtraDataOnEndOfZip:
                     ret = "Extra Data was found on the end of the Zip";
                     break;
+                case ZipReturn.ZipFileLocked:
+                    ret = "Zip File Locked";
+                    break;
+                case ZipReturn.ZipPasswordRequired:
+                    ret = "Skipped archive because it requires a password.";
+                    break;
                 case ZipReturn.ZipUnsupportedCompression:
                     ret = "An unsupported Compression method was found in the Zip, if you re-compress this zip it will be usable";
                     break;
