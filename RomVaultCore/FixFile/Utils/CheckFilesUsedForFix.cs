@@ -10,6 +10,19 @@ namespace RomVaultCore.FixFile.Utils
         {
             //Check to see if the files used for fix, can now be set to delete
             List<RvFile> parentCheckList = new List<RvFile>();
+            // Keep the processing order, but avoid repeated linear searches for
+            // large repairs with many distinct source files and archives.
+            HashSet<RvFile> parents = null;
+            HashSet<RvFile> queued = null;
+
+            void AddOnce(List<RvFile> list, ref HashSet<RvFile> seen, RvFile file)
+            {
+                if (seen == null && list.Count >= 32 && lstFixRomTable.Count >= 32)
+                    seen = new HashSet<RvFile>(list);
+                if (seen != null ? seen.Add(file) : !list.Contains(file))
+                    list.Add(file);
+            }
+
             foreach (RvFile fixRom in lstFixRomTable)
             {
                 //check NeededForFix files, and Rename files if checkRename==true
@@ -46,19 +59,13 @@ namespace RomVaultCore.FixFile.Utils
                     // if this is a real fixRom (not zipped) and it has just been set to delete status,
                     // then add it to fileProcessQueue to that it is next to be deleted.
                     case FileType.File:
-                        if (fixRom.RepStatus == RepStatus.Delete && !fileProcessQueue.Contains(fixRom))
-                        {
-                            fileProcessQueue.Add(fixRom);
-                        }
+                        if (fixRom.RepStatus == RepStatus.Delete)
+                            AddOnce(fileProcessQueue, ref queued, fixRom);
                         break;
                     case FileType.FileZip:
                     case FileType.FileSevenZip:
                         // if this is a compressed fixRom and adds its parent to the parentCheckList to see if the parent can now be reprocessed
-                        RvFile checkFile = fixRom.Parent;
-                        if (!parentCheckList.Contains(checkFile))
-                        {
-                            parentCheckList.Add(checkFile);
-                        }
+                        AddOnce(parentCheckList, ref parents, fixRom.Parent);
                         break;
                     default:
                         ReportError.SendAndShow("Unknown repair fixRom type recheck.");
@@ -70,39 +77,16 @@ namespace RomVaultCore.FixFile.Utils
 
             foreach (RvFile checkFile in parentCheckList)
             {
-                // if this fixRom is already in the fileProcessQueue then skip
-                if (fileProcessQueue.Contains(checkFile))
-                {
-                    continue;
-                }
-
-                // the parent set has Delete status and no NeededForFix or Rename
-                // then is can be processed next to remove the delete status files from it, as the deleted files have now
-                // been moved to where they should be.
-                bool hasDelete = false;
-                bool hasNeededForFix = false;
-                for (int i = 0; i < checkFile.ChildCount; i++)
-                {
-                    RvFile f = checkFile.Child(i);
-
-                    if (f.RepStatus == RepStatus.Delete)
-                    {
-                        hasDelete = true;
-                    }
-                    else if (f.RepStatus == RepStatus.NeededForFix || f.RepStatus == RepStatus.Rename)
-                    {
-                        hasNeededForFix = true;
-                        break;
-                    }
-                }
-
-                // if nothing needed deleted or zip still have NeededForFix or Rename then skip it.
-                if (!hasDelete || hasNeededForFix)
+                // Status changes already update these counts. Rescanning all siblings
+                // after each extracted file makes large source archives quadratic.
+                ReportStatus status = checkFile.DirStatus;
+                if (status.Get(RepStatus.Delete) <= 0 || status.FixCheckHasNeededForFix() ||
+                    status.Get(RepStatus.Rename) > 0)
                     continue;
 
                 // else add the zip file to the reprocess queue to get cleaned up next
                 Debug.WriteLine(checkFile.FullName + " adding to process list.");
-                fileProcessQueue.Add(checkFile);
+                AddOnce(fileProcessQueue, ref queued, checkFile);
             }
         }
     }
