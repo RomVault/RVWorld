@@ -561,8 +561,16 @@ namespace Compress.ZipFile
             }
             else if (compressionMethod == ZipCompression.ZStandard)
             {
-                writeStream = new RVZstdSharp.CompressionStream(zipFs, 19);
-                ((RVZstdSharp.CompressionStream)writeStream).SetParameter(RVZstdSharp.Unsafe.ZSTD_cParameter.ZSTD_c_nbWorkers, CompressUtils.SetThreadCount(threadCount));
+                // Level 19 streams use 32 MiB jobs (windowLog 23 + 2). Keep at least
+                // one worker in threaded mode so small entries use the same frame format.
+                const ulong jobSize = 32UL * 1024 * 1024;
+                int workers = CompressUtils.SetThreadCount(threadCount);
+                if (workers > 1 && uncompressedSize > 0)
+                    workers = (int)Math.Min((ulong)workers, 1 + (uncompressedSize - 1) / jobSize);
+
+                var zstd = new RVZstdSharp.CompressionStream(zipFs, 19);
+                zstd.SetParameter(RVZstdSharp.Unsafe.ZSTD_cParameter.ZSTD_c_nbWorkers, workers);
+                writeStream = zstd;
             }
             else if (compressionMethod == ZipCompression.Deflated)
             {
