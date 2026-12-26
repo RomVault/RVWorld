@@ -33,7 +33,8 @@ namespace RomVaultCore.FixFile.Utils
                 return ReturnCode.RescanNeeded;
             }
             FileInfo fileInInfo = new FileInfo(fileNameIn);
-            if (fileInInfo.LastWriteTime != fileIn.FileModTimeStamp)
+            if (fileInInfo.LastWriteTime != fileIn.FileModTimeStamp &&
+                !Decompress7ZipFile.TryRefreshCacheTimestamp(fileIn, fileInInfo))
             {
                 error = "Rescan needed, File Changed :" + fileNameIn;
                 return ReturnCode.RescanNeeded;

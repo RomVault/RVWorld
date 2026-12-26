@@ -1,5 +1,7 @@
 ﻿using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using Compress;
 using Compress.SevenZip;
 using Compress.Support.Compression.Deflate;
@@ -18,6 +20,42 @@ namespace RomVaultCore.FixFile.Utils
     public static class Decompress7ZipFile
     {
         private const int BufferSize = 128 * 4096;
+
+        // A network share can finalize the write time after the extracted file was closed.
+        // Only accept a new timestamp for a stable, hash-verified 7z cache entry.
+        internal static bool TryRefreshCacheTimestamp(RvFile file, FileInfo before)
+        {
+            if (!file.IsInToSort || file.FileType != FileType.File || file.SHA1?.Length != 20 ||
+                !file.FileStatusIs(FileStatus.SHA1Verified) || !before.Exists || before.LastWriteTime == 0 ||
+                file.Size != (ulong)before.Length || file.Parent?.Parent == null ||
+                !Regex.IsMatch(file.Parent.Name, @"\.7[zZ]\.cache( \([1-9][0-9]*\))?\z") ||
+                DB.DirRoot == null || file.Parent.Parent != DB.GetToSortCache())
+                return false;
+
+            if (FileStream.OpenFileRead(before.FullName, BufferSize, out Stream stream) != 0)
+                return false;
+
+            try
+            {
+                using (stream)
+                using (var sha1 = SHA1.Create())
+                {
+                    if (stream.Length != before.Length || !ByteUtils.ByteArrEquals(sha1.ComputeHash(stream), file.SHA1))
+                        return false;
+
+                    FileInfo after = new FileInfo(before.FullName);
+                    if (!after.Exists || after.Length != before.Length || after.LastWriteTime != before.LastWriteTime)
+                        return false;
+
+                    file.FileModTimeStamp = after.LastWriteTime;
+                    return true;
+                }
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
 
         public static ReturnCode DecompressSource7ZipFile(RvFile db7zFile, bool includeGood, Dictionary<string, RvFile> filesUsedForFix, out string error)
         {
@@ -299,6 +337,12 @@ namespace RomVaultCore.FixFile.Utils
                     // error in file.
                     error = "Error found in cache extract SHA1";
                     return ReturnCode.SourceCheckSumMismatch;
+                }
+
+                if (bSHA1 != null)
+                {
+                    outFile.SHA1 = outFile.SHA1 ?? bSHA1;
+                    outFile.FileStatusSet(FileStatus.SHA1Verified);
                 }
 
                 thisFile.FileGroup.Files.Add(outFile);
