@@ -144,9 +144,9 @@ namespace ROMVault.UIElements
                         continue;
                     }
 
-                    if (showDescription == false && tChildDir.Game != null)
+                    if (!showDescription)
                     {
-                        string desc = tChildDir.Game.GetData(RvGame.GameData.Description);
+                        string desc = GetDescription(tChildDir);
                         if (!string.IsNullOrWhiteSpace(desc) && desc != "¤")
                             showDescription = true;
                     }
@@ -254,7 +254,6 @@ namespace ROMVault.UIElements
 
                 GameGrid.Refresh();
 
-                UpdateSelectedGame(onTimer);
             }
             catch { }
         }
@@ -298,6 +297,12 @@ namespace ROMVault.UIElements
             }
 
             return len;
+        }
+
+        private static string GetDescription(RvFile file)
+        {
+            return file.Game != null ? file.Game.GetData(RvGame.GameData.Description)
+                : file.Dat?.GetData(RvDat.DatData.Description);
         }
 
         private void UpdateSelectedGame(bool onTimer = false)
@@ -436,9 +441,8 @@ namespace ROMVault.UIElements
                         break;
 
                     case GameGridColumns.CDescription:
-                        if (tRvDir.Game != null)
                         {
-                            string desc = tRvDir.Game.GetData(RvGame.GameData.Description);
+                            string desc = GetDescription(tRvDir);
                             if (desc == "¤") desc = Path.GetFileNameWithoutExtension(tRvDir.Name);
 
                             e.Value = desc;
@@ -649,8 +653,8 @@ namespace ROMVault.UIElements
                             break;
 
                         case GameGridColumns.CDescription:
-                            string descX = x.Game?.GetData(RvGame.GameData.Description) ?? "";
-                            string descY = y.Game?.GetData(RvGame.GameData.Description) ?? "";
+                            string descX = GetDescription(x) ?? "";
+                            string descY = GetDescription(y) ?? "";
                             if (descX == "¤") descX = Path.GetFileNameWithoutExtension(x.Name);
                             if (descY == "¤") descY = Path.GetFileNameWithoutExtension(y.Name);
 

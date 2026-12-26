@@ -165,27 +165,10 @@ namespace ROMVault.UIElements
                 {
                     RvFile tBase = tGame.Child(l);
 
-                    RvFile tFile = tBase;
-                    if (tFile.IsFile)
-                    {
-                        AddRom(tFile, pathAdd, ref fileList);
-                    }
-
-                    if (tGame.Dat == null)
-                    {
-                        continue;
-                    }
-
-                    RvFile tDir = tBase;
-                    if (!tDir.IsDirectory)
-                    {
-                        continue;
-                    }
-
-                    if (tDir.Game == null)
-                    {
-                        AddDir(tDir, pathAdd + tDir.Name + "/", ref fileList);
-                    }
+                    if (tBase.IsFile)
+                        AddRom(tBase, pathAdd, ref fileList);
+                    else if (tBase.IsDirectory)
+                        AddDir(tBase, pathAdd + tBase.Name + "/", ref fileList);
                 }
             }
             catch { }
