@@ -64,6 +64,7 @@ namespace RomVaultCore
 
         public List<DatRule> DatRules;
         public List<DirMapping> DirMappings;
+        public List<ToSortStorage> ToSortStorage = new List<ToSortStorage>();
 
         public List<string> IgnoreFiles;
 
