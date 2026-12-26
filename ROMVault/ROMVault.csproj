@@ -11,7 +11,6 @@
     <Configurations>Debug;Release;DebugProd;ReleaseProd</Configurations>
     <ApplicationIcon>chip.ico</ApplicationIcon>
     <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
-    <BaseOutputPath>D:\stage\RomVault\</BaseOutputPath>
     <ForceDesignerDPIUnaware>true</ForceDesignerDPIUnaware>
     <Platforms>X64;AnyCPU</Platforms>
   </PropertyGroup>
@@ -23,7 +22,7 @@
   <ItemGroup>
 	<ProjectReference Include="..\Dark\Dark.csproj" />
 	<ProjectReference Include="..\RomVaultCore\RomVaultCore.csproj" />
-	<ProjectReference Include="..\SAM\TrrntZipUICore\TrrntZipUICore.csproj" />
+	<ProjectReference Include="..\SAM\TrrntzipUICore\TrrntZipUICore.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)'=='DebugProd' or '$(Configuration)'=='ReleaseProd'">
