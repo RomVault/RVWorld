@@ -204,7 +204,11 @@ namespace RomVaultCore.FindFix
 
         public static void MergeGotFiles(IEnumerable<RvFile> gotFiles, out FileGroup[] fileGroups)
         {
-            ByteSortedList<FileGroup, RvFile> listFileGroupsOut = new ByteSortedList<FileGroup, RvFile>(getByteFunc, CompareCRC, newFunc, mergeFunc);
+            // Use twelve CRC bits for large selections to shorten sorted insertions
+            // and reduce contention between workers. A CRC stays in one bucket.
+            var listFileGroupsOut = gotFiles is ICollection<RvFile> files && files.Count >= 2_000_000
+                ? new ByteSortedList<FileGroup, RvFile>(4096, CrcPrefix, CompareCRC, newFunc, mergeFunc)
+                : new ByteSortedList<FileGroup, RvFile>(getByteFunc, CompareCRC, newFunc, mergeFunc);
 
             // insert a zero byte file.
             RvFile fileZero = RvFile.MakeFileZero();
@@ -233,6 +237,11 @@ namespace RomVaultCore.FindFix
             }
             fileGroups = listFileGroupsOut.ToArray();
         }
+        private static int CrcPrefix(RvFile file)
+        {
+            return (file.CRC[0] << 4) | (file.CRC.Length > 1 ? file.CRC[1] >> 4 : 0);
+        }
+
         private static byte getByteFunc(RvFile v1)
         {
             return v1.CRC[0];
