@@ -98,6 +98,11 @@ namespace RomVaultCore
 
         private static int CompareName(FileType f1, string name1, FileType f2, string name2)
         {
+            // An unchanged scan usually compares the same name and type. Avoid
+            // lowercasing both names or splitting archive paths in that case.
+            if (f1 == f2 && name1.Equals(name2, StringComparison.Ordinal))
+                return 0;
+
             int res;
             if (f1 == FileType.FileZip || f2 == FileType.FileZip)
             {
