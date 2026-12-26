@@ -168,20 +168,19 @@ namespace RomVaultCore.FixFile
 
             // update the fixed file
 
-            int sourceZipIndex = 0;
-            for (int fixZipIndex = 0; fixZipIndex < fixZip.ChildCount; fixZipIndex++)
+            // The match above pairs each non-missing destination with one source.
+            // Remove from the tail so a whole archive move does not shift every remaining entry.
+            int sourceZipIndex = sourceZip.ChildCount;
+            for (int fixZipIndex = fixZip.ChildCount - 1; fixZipIndex >= 0; fixZipIndex--)
             {
                 if (fixZip.Child(fixZipIndex).RepStatus == RepStatus.Missing || fixZip.Child(fixZipIndex).RepStatus == RepStatus.NotCollected)
                     continue;
 
+                sourceZipIndex--;
                 fixZip.Child(fixZipIndex).FileMergeIn(sourceZip.Child(sourceZipIndex), false);
 
                 if (sourceZip.Child(sourceZipIndex).FileRemove() == EFile.Delete)
-                {
                     sourceZip.ChildRemove(sourceZipIndex);
-                    continue;
-                }
-                sourceZipIndex++;
             }
 
             ConcurrentDictionary<string, RvFile> localFixed = new ConcurrentDictionary<string, RvFile>();
