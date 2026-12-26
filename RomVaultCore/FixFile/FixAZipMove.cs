@@ -70,8 +70,11 @@ namespace RomVaultCore.FixFile
             // next get the list of all the match files that can fix the first file in this zip
             List<RvFile> lstFixRomTable = FindSourceFile.GetFixFileList(fixZip.Child(indexOfCanBeFixed));
 
-            // now see which of these files are a matching structure
-            List<RvFile> lstFixSourceZips = new List<RvFile>();
+            // Try each archive once, in source order. A common first file can
+            // have many matches, but we only need the first complete archive.
+            HashSet<RvFile> seen = lstFixRomTable.Count > 1 ? new HashSet<RvFile>() : null;
+            bool found = false;
+            RvFile sourceZip = null;
             foreach (RvFile file in lstFixRomTable)
             {
                 if (RvFile.treeType(file) == RvTreeRow.TreeSelect.Locked)
@@ -82,24 +85,10 @@ namespace RomVaultCore.FixFile
                 if (parentFile == null || parentFile.FileType != archiveNeeded || parentFile.ZipStruct != structureNeeded)
                     continue;
 
-                if (lstFixSourceZips.Contains(parentFile))
-                    continue;
-                lstFixSourceZips.Add(parentFile);
-            }
-
-            if (lstFixSourceZips.Count == 0)
-                return ReturnCode.Cancel;
-
-            // now try and find a matching zip
-            bool found = false;
-            RvFile sourceZip = null;
-            for (int i = 0; i < lstFixSourceZips.Count; i++)
-            {
-                found = false;
-                sourceZip = lstFixSourceZips[i];
-                if (sourceZip.ChildCount != totalToMove)
+                if (parentFile.ChildCount != totalToMove || (seen != null && !seen.Add(parentFile)))
                     continue;
 
+                sourceZip = parentFile;
                 found = true;
                 int sourceZipIndexTest = 0;
                 for (int fixZipIndex = 0; fixZipIndex < fixZip.ChildCount; fixZipIndex++)
