@@ -10,6 +10,7 @@ namespace Compress.ZipFile
     public partial class Zip
     {
         private Stream _compressionStream;
+        private RVZstdSharp.Compressor _zstdCompressor;
 
         /*
          raw is true if we are just going to copy the raw data stream from the source to the destination zip file
@@ -28,7 +29,7 @@ namespace Compress.ZipFile
 
             ZipFileData lf = new ZipFileData(filename, modTime ?? 0);
 
-            ZipReturn retVal = lf.LocalFileOpenWriteStream(_zipFs, raw, uncompressedSize, compressionMethod, out stream, threadCount);
+            ZipReturn retVal = lf.LocalFileOpenWriteStream(_zipFs, raw, uncompressedSize, compressionMethod, out stream, threadCount, ref _zstdCompressor);
             if (retVal != ZipReturn.ZipGood)
                 return retVal;
 

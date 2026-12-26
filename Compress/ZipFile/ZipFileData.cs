@@ -544,7 +544,7 @@ namespace Compress.ZipFile
             return readStream == null ? ZipReturn.ZipErrorGettingDataStream : ZipReturn.ZipGood;
         }
 
-        internal ZipReturn LocalFileOpenWriteStream(Stream zipFs, bool raw, ulong uncompressedSize, ZipCompression compressionMethod, out Stream writeStream, int? threadCount)
+        internal ZipReturn LocalFileOpenWriteStream(Stream zipFs, bool raw, ulong uncompressedSize, ZipCompression compressionMethod, out Stream writeStream, int? threadCount, ref RVZstdSharp.Compressor compressor)
         {
             UncompressedSize = uncompressedSize;
             CompressedSize = 0;
@@ -568,7 +568,17 @@ namespace Compress.ZipFile
                 if (workers > 1 && uncompressedSize > 0)
                     workers = (int)Math.Min((ulong)workers, 1 + (uncompressedSize - 1) / jobSize);
 
-                var zstd = new RVZstdSharp.CompressionStream(zipFs, 19);
+                // Reuse the single worker and its tables across small entries. Each
+                // stream still ends its own frame. Keep larger pools entry-scoped.
+                RVZstdSharp.CompressionStream zstd;
+                if (workers == 1 && uncompressedSize <= jobSize)
+                {
+                    compressor ??= new RVZstdSharp.Compressor(19);
+                    zstd = new RVZstdSharp.CompressionStream(zipFs, compressor, preserveCompressor: true);
+                }
+                else
+                    zstd = new RVZstdSharp.CompressionStream(zipFs, 19);
+
                 zstd.SetParameter(RVZstdSharp.Unsafe.ZSTD_cParameter.ZSTD_c_nbWorkers, workers);
                 writeStream = zstd;
             }
