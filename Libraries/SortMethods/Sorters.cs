@@ -86,54 +86,33 @@ namespace SortMethods
         public static int Trrnt7ZipStringCompare(string string1, string string2)
         {
 
-            splitFilename(string1, out string path1, out string name1, out string ext1);
-            splitFilename(string2, out string path2, out string name2, out string ext2);
+            SplitFilename(string1, out int name1, out int end1, out int ext1);
+            SplitFilename(string2, out int name2, out int end2, out int ext2);
 
-            int res = Math.Sign(string.Compare(ext1, ext2, StringComparison.Ordinal));
+            int res = ComparePart(string1, ext1, string1.Length - ext1, string2, ext2, string2.Length - ext2);
             if (res != 0)
                 return res;
 
-            res = Math.Sign(string.Compare(name1, name2, StringComparison.Ordinal));
+            res = ComparePart(string1, name1, end1 - name1, string2, name2, end2 - name2);
             if (res != 0)
                 return res;
 
-            res = Math.Sign(string.Compare(path1, path2, StringComparison.Ordinal));
-            if (res != 0)
-                return res;
-
-
-            return 0;
+            return ComparePart(string1, 0, Math.Max(0, name1 - 1), string2, 0, Math.Max(0, name2 - 1));
         }
 
-
-        private static void splitFilename(string filename, out string path, out string name, out string ext)
+        private static int ComparePart(string left, int start1, int length1, string right, int start2, int length2)
         {
-            int dirIndex = filename.LastIndexOf('/');
-
-            if (dirIndex >= 0)
-            {
-                path = filename.Substring(0, dirIndex);
-                name = filename.Substring(dirIndex + 1);
-            }
-            else
-            {
-                path = "";
-                name = filename;
-            }
-
-            int extIndex = name.LastIndexOf('.');
-
-            if (extIndex >= 0)
-            {
-                ext = name.Substring(extIndex + 1);
-                name = name.Substring(0, extIndex);
-            }
-            else
-            {
-                ext = "";
-            }
+            int res = string.CompareOrdinal(left, start1, right, start2, Math.Min(length1, length2));
+            return res != 0 ? Math.Sign(res) : length1.CompareTo(length2);
         }
 
+        private static void SplitFilename(string filename, out int nameStart, out int nameEnd, out int extStart)
+        {
+            nameStart = filename.LastIndexOf('/') + 1;
+            int dot = filename.LastIndexOf('.');
+            nameEnd = dot >= nameStart ? dot : filename.Length;
+            extStart = dot >= nameStart ? dot + 1 : filename.Length;
+        }
 
         public delegate void ErrorOut(string message);
 

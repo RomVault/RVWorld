@@ -75,6 +75,12 @@ public class ScannedFile
 
     public void Sort()
     {
+        if (FileType == FileType.Dir)
+        {
+            _scannedFiles.Sort(CompareNameDir);
+            return;
+        }
+
         ScannedFile[] files = _scannedFiles.ToArray();
         _scannedFiles.Clear();
 
@@ -86,9 +92,6 @@ public class ScannedFile
                 break;
             case FileType.Zip:
                 cf = CompareNameTrrntZip;
-                break;
-            case FileType.Dir:
-                cf = CompareNameDir;
                 break;
             default:
                 throw new System.Exception("Unknown Archive Type in SortArchive");

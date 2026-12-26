@@ -9,7 +9,7 @@
     <Design.DataContext>
         <vm:TopMenuViewModel/>
     </Design.DataContext>
-    <Menu>
+    <Menu Background="{DynamicResource InfoBackgroundBrush}">
         <MenuItem Header="Update DATs" IsEnabled="{Binding IsIdle}">
             <MenuItem Header="Update New DATs" Command="{Binding UpdateNewDATsCommand}" InputGesture="F5"/>
             <MenuItem Header="Refresh All DATs" Command="{Binding RefreshAllDATsCommand}" InputGesture="Shift+F5"/>
