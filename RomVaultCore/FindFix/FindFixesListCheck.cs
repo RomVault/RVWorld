@@ -270,23 +270,49 @@ namespace RomVaultCore.FindFix
             //need to check here for roms that just need renamed inside the one ZIP
             //this prevents Zips from self deadlocking
 
+            int needed = 0;
             List<RvFile> canBeFixed = new List<RvFile>();
             foreach (RvFile fLoop in files)
             {
-                if (fLoop.RepStatus != RepStatus.CanBeFixed) continue;
-                canBeFixed.Add(fLoop);
+                if (fLoop.RepStatus == RepStatus.NeededForFix) needed++;
+                if (fLoop.RepStatus == RepStatus.CanBeFixed) canBeFixed.Add(fLoop);
+            }
+
+            if (needed == 0 || canBeFixed.Count == 0)
+                return;
+
+            // Common files can appear in thousands of games. Only entries in
+            // the same parent can be renames. Keep small groups on the list path.
+            Dictionary<RvFile, List<RvFile>> byParent = null;
+            if (needed >= 32 && canBeFixed.Count >= 32)
+            {
+                byParent = new Dictionary<RvFile, List<RvFile>>(canBeFixed.Count);
+                foreach (RvFile file in canBeFixed)
+                {
+                    if (file.Parent == null) continue;
+                    if (!byParent.TryGetValue(file.Parent, out List<RvFile> matches))
+                    {
+                        matches = new List<RvFile>(1);
+                        byParent.Add(file.Parent, matches);
+                    }
+                    matches.Add(file);
+                }
             }
 
             foreach (RvFile fOutLoop in files)
             {
-                if (fOutLoop.RepStatus != RepStatus.NeededForFix) continue;
-                foreach (RvFile fInLoop in canBeFixed)
+                if (fOutLoop.RepStatus != RepStatus.NeededForFix || fOutLoop.Parent == null) continue;
+                List<RvFile> candidates = canBeFixed;
+                if (byParent != null && !byParent.TryGetValue(fOutLoop.Parent, out candidates))
+                    continue;
+                foreach (RvFile fInLoop in candidates)
                 {
                     if (!DBHelper.RomFromSameGame(fOutLoop, fInLoop)) continue;
 
                     if (!DBHelper.CheckIfMissingFileCanBeFixedByGotFile(fInLoop, fOutLoop)) continue;
 
                     fOutLoop.RepStatus = RepStatus.Rename;
+                    break;
                 }
             }
         }
