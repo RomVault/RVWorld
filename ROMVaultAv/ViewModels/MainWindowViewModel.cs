@@ -339,7 +339,14 @@ public partial class MainWindowViewModel : ViewModelBase
         if (selectedPath is null || Working)
             return;
 
-        AddToSort(selectedPath);
+        try
+        {
+            AddToSort(selectedPath);
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            await Helper.MessageBox.ShowAsync(owner, ex.Message, "Cannot add ToSort directory");
+        }
     }
 
     /// <summary>
@@ -353,6 +360,8 @@ public partial class MainWindowViewModel : ViewModelBase
             DatStatus = DatStatus.InToSort,
             Tree = new RvTreeRow()
         };
+        if (ToSortStorage.Watch(selectedPath) != null)
+            ts.Name = Path.GetFullPath(selectedPath);
         ts.Tree.SetChecked(RvTreeRow.TreeSelect.Locked, false);
 
         DB.DirRoot.ChildAdd(ts, DB.DirRoot.ChildCount);

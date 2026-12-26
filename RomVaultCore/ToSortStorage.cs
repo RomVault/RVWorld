@@ -51,5 +51,27 @@ namespace RomVaultCore
             }
             throw new IOException("Invalid .romvault-volume file. Expected a single UUID.");
         }
+
+        public static void Remove(string path) => Save(path, null);
+
+        private static void Save(string path, ToSortStorage entry)
+        {
+            var entries = Settings.rvSettings.ToSortStorage;
+            ToSortStorage previous = Find(path);
+            entries.Remove(previous);
+            if (entry != null)
+                entries.Add(entry);
+            try
+            {
+                Settings.WriteConfig();
+            }
+            catch
+            {
+                entries.Remove(entry);
+                if (previous != null)
+                    entries.Add(previous);
+                throw;
+            }
+        }
     }
 }
