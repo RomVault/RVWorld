@@ -18,6 +18,8 @@ namespace Compress.ZipFile
 
         internal void zipFileCloseWrite()
         {
+            _zstdCompressor?.Dispose();
+            _zstdCompressor = null;
             if (_zipFs != null)
             {
                 _zipFs.SetLength(_zipFs.Position);
@@ -86,6 +88,8 @@ namespace Compress.ZipFile
             }
             finally
             {
+                _zstdCompressor?.Dispose();
+                _zstdCompressor = null;
                 _zipFs = null;
                 ZipOpen = ZipOpenType.Closed;
             }

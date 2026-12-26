@@ -177,6 +177,7 @@ namespace RVZstdSharp
             fixed (ZSTD_inBuffer_s* inputPtr = &input)
             fixed (ZSTD_outBuffer_s* outputPtr = &output)
             {
+                EnsureNotDisposed();
                 var returnValue = Methods.ZSTD_compressStream2(cctx, outputPtr, inputPtr, directive).EnsureZstdSuccess();
                 GC.KeepAlive(this);
                 return returnValue;
