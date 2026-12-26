@@ -783,6 +783,10 @@ namespace RomVaultCore.RvDB
             }
 
             List<RepStatus> rs = RepairStatus.StatusCheck[(int)FileType, (int)DatStatus, (int)GotStatus];
+            // The default is already valid for this file. Avoid validating it
+            // again on every scan when the status has not changed.
+            if (rs != null && _repStatus == rs[0])
+                return;
             RepStatus = rs?[0] ?? RepStatus.Error;
         }
 
