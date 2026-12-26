@@ -230,7 +230,7 @@ namespace RomVaultCore.Scanner
 
             _thWrk.Report(new bgwSetRange2(fileDir.Count));
             _thWrk.Report(new bgwRange2Visible(true));
-            if (_verifyStorage != null && !VerifyStorage(dbDir.FullNameCase))
+            if (_fileErrorAbort || (_verifyStorage != null && !VerifyStorage(dbDir.FullNameCase)))
                 return;
 
             if (_thWrk.CancellationPending)
