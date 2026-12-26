@@ -110,6 +110,8 @@ namespace RomVaultCore.Scanner
 
                 if (fName.StartsWith("__RomVault.") && fName.EndsWith(".tmp"))
                 {
+                    if (!FileScanning.VerifyStorage(fullNameCase))
+                        return fileDir;
                     try
                     {
                         File.Delete(oFile.FullName);
