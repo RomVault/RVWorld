@@ -31,34 +31,32 @@ namespace RomVaultCore.ReadDat
 
         public static DatRule FindDatRule(string datName)
         {
-            ReportError.LogOut($"FindDatRule: Dat Name is {datName}");
+            const string datRoot = "DatRoot";
+            const string romRoot = "RomVault";
+            bool log = Settings.rvSettings.DebugLogsEnabled;
+            if (log)
+                ReportError.LogOut($"FindDatRule: Dat Name is {datName}");
 
             DatRule use = null;
-            int longest = -1;
-            int datNameLength = datName.Length;
-            foreach (DatRule s in Settings.rvSettings.DatRules)
+            if (datName.StartsWith(datRoot, StringComparison.Ordinal))
             {
-                if (s.DirKey.Length < 8 || s.DirKey.Substring(0, 8) != "RomVault")
-                    continue;
-                string DirKey = "DatRoot" + s.DirKey.Substring(8) + System.IO.Path.DirectorySeparatorChar;
+                foreach (DatRule rule in Settings.rvSettings.DatRules)
+                {
+                    string key = rule.DirKey;
+                    if (key.Length < (use?.DirKey.Length ?? 0) || !key.StartsWith(romRoot, StringComparison.Ordinal))
+                        continue;
 
-                int dirKeyLen = DirKey.Length;
-                if (dirKeyLen > datNameLength)
-                    continue;
-
-                if (datName.Substring(0, dirKeyLen) != DirKey)
-                    continue;
-
-                if (dirKeyLen < longest)
-                    continue;
-
-                longest = dirKeyLen;
-                use = s;
+                    // Compare the path between the root and the trailing separator in place.
+                    int length = key.Length - romRoot.Length;
+                    int end = datRoot.Length + length;
+                    if (end < datName.Length && datName[end] == System.IO.Path.DirectorySeparatorChar &&
+                        string.CompareOrdinal(datName, datRoot.Length, key, romRoot.Length, length) == 0)
+                        use = rule;
+                }
             }
-            if (use == null)
-                ReportError.LogOut("Use is Null");
-            else
-                ReportError.LogOut($"Using Rule for Dir {use.DirKey} {use.DirPath}");
+
+            if (log)
+                ReportError.LogOut(use == null ? "Use is Null" : $"Using Rule for Dir {use.DirKey} {use.DirPath}");
             return use;
         }
 
