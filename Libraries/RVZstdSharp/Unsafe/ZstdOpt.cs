@@ -576,7 +576,10 @@ namespace RVZstdSharp.Unsafe
             ZSTD_updateTree_internal(ms, ip, iend, ms->cParams.minMatch, ZSTD_dictMode_e.ZSTD_noDict);
         }
 
+        // Inline both layers into the existing per-mode wrappers so the JIT can
+        // discard dictionary and minimum-match branches that never apply.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [InlineMethod.Inline]
         private static uint ZSTD_insertBtAndGetAllMatches(ZSTD_match_t* matches, ZSTD_matchState_t* ms, uint* nextToUpdate3, byte* ip, byte* iLimit, ZSTD_dictMode_e dictMode, uint* rep, uint ll0, uint lengthToBeat, uint mls)
         {
             ZSTD_compressionParameters* cParams = &ms->cParams;
@@ -588,6 +591,12 @@ namespace RVZstdSharp.Unsafe
             uint* hashTable = ms->hashTable;
             nuint h = ZSTD_hashPtr(ip, hashLog, mls);
             uint matchIndex = hashTable[h];
+#if NETCOREAPP3_0_OR_GREATER
+            // The three-byte search uses a four-byte main hash. Fetch its next
+            // likely table slot early, keeping the entire load within this block.
+            if (System.Runtime.Intrinsics.X86.Sse.IsSupported && mls == 3 && iLimit - ip >= 12)
+                System.Runtime.Intrinsics.X86.Sse.Prefetch0(hashTable + ZSTD_hash4Ptr(ip + 8, hashLog));
+#endif
             uint* bt = ms->chainTable;
             uint btLog = cParams->chainLog - 1;
             uint btMask = (1U << (int)btLog) - 1;
@@ -832,6 +841,7 @@ namespace RVZstdSharp.Unsafe
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [InlineMethod.Inline]
         private static uint ZSTD_btGetAllMatches_internal(ZSTD_match_t* matches, ZSTD_matchState_t* ms, uint* nextToUpdate3, byte* ip, byte* iHighLimit, uint* rep, uint ll0, uint lengthToBeat, ZSTD_dictMode_e dictMode, uint mls)
         {
             assert((ms->cParams.minMatch <= 3 ? 3 : ms->cParams.minMatch <= 6 ? ms->cParams.minMatch : 6) == mls);
