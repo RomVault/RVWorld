@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using static RVZstdSharp.UnsafeHelper;
 using System;
-using RV.Numerics;
 
 namespace RVZstdSharp.Unsafe
 {
