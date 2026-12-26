@@ -45,6 +45,7 @@ namespace RomVaultCore.FixFile
                 }
                 Report.ReportProgress(new bgwSetRange(totalFixes));
 
+                bgwText result = new bgwText("Complete");
                 List<RvFile> fileProcessQueue = new List<RvFile>();
 
                 for (int i = 0; i < DB.DirRoot.ChildCount; i++)
@@ -54,20 +55,22 @@ namespace RomVaultCore.FixFile
                     if (returnCode != ReturnCode.Good && returnCode != ReturnCode.Cancel)
                     {
                         RepairStatus.ReportStatusReset();
+                        result = new bgwFixStopped(returnCode == ReturnCode.RescanNeeded
+                            ? "Fixes stopped. Rescan the affected files and run Find Fixes again."
+                            : $"Fixes stopped ({returnCode}).");
                         break;
                     }
 
-                    if (Report.CancellationPending())
+                    if (returnCode == ReturnCode.Cancel || Report.CancellationPending())
                     {
+                        result = new bgwFixStopped("Fixes cancelled.");
                         break;
                     }
                 }
 
                 Report.ReportProgress(new bgwText("Updating Cache"));
                 DB.Write();
-                Report.ReportProgress(new bgwText("Complete"));
-
-                Report.Set(null);
+                Report.ReportProgress(result);
             }
             catch (Exception exc)
             {
@@ -76,9 +79,10 @@ namespace RomVaultCore.FixFile
                 Report.ReportProgress(new bgwText("Updating Cache"));
 
                 DB.Write();
-                Report.ReportProgress(new bgwText("Complete"));
-
-
+                Report.ReportProgress(new bgwFixStopped("Fixes failed. " + exc.Message));
+            }
+            finally
+            {
                 Report.Set(null);
             }
         }

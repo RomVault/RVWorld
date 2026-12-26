@@ -26,6 +26,12 @@ namespace RomVaultCore
 
         public string Text { get; }
     }
+
+    public class bgwFixStopped : bgwText
+    {
+        public bgwFixStopped(string text) : base(text) { }
+    }
+
     public class bgwTextError
     {
         public bgwTextError(string Text)

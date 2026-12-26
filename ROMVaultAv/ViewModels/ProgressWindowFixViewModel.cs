@@ -63,6 +63,8 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
     }
 
     private bool _bDone;
+    private bool _stopped;
+    private string? _firstError;
     private readonly bool _closeOnExit;
     private readonly ThreadWorker? _thWrk;
     private readonly Finished? _funcFinished;
@@ -121,8 +123,17 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
             return;
         }
 
+        if (e is bgwShowError error)
+        {
+            _firstError ??= $"{error.error} ({error.filename})";
+            lock (_pendingLock)
+                _pendingRows.Add(new ProgressFixStatus { FixFile = error.filename, FixStatus = error.error });
+            return;
+        }
+
         if (e is bgwShowFixError bgwSFE)
         {
+            _firstError ??= bgwSFE.FixError;
             // Capture the row now so the error is applied to the row it belongs to,
             // and update it on the UI thread as it may already be bound to the grid.
             ProgressFixStatus? errorRow;
@@ -171,6 +182,7 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
 
         if (e is bgwText bgwT)
         {
+            _stopped = bgwT is bgwFixStopped;
             Line1 = bgwT.Text;
             return;
         }
@@ -194,7 +206,15 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
         _flushTimer?.Stop();
         FlushPendingRows();
 
-        if (!_closeOnExit)
+        bool needsAttention = _stopped || _firstError != null;
+        if (needsAttention)
+        {
+            Title = _stopped ? "Fixing Files - Stopped" : "Fixing Files - Errors";
+            if (_firstError != null)
+                Line1 = _stopped ? $"{Line1} {_firstError}" : $"Fixes reported errors. {_firstError}";
+        }
+
+        if (!_closeOnExit || needsAttention)
         {
             ButtonText = "Close";
             ButtonEnabled = true;
