@@ -253,7 +253,7 @@ namespace ROMVault.UIElements
                 GameGrid.Columns[(int)GameGridColumns.CType].Width = wideTypeColumn ? 90 : 44;
 
                 GameGrid.Refresh();
-
+                UpdateSelectedGame(onTimer);
             }
             catch { }
         }
@@ -314,7 +314,8 @@ namespace ROMVault.UIElements
 
             if (GameGrid.SelectedRows.Count != 1)
             {
-                updateGameInfo?.Invoke(gameGridSource, onTimer);
+                // No selection must not expand the entire collection into the ROM grid.
+                updateGameInfo?.Invoke(null, onTimer);
                 //ucGameInfo.UpdateGameMetaData(null);
                 //UpdateSidePannel(null);
                 //grdRom.UpdateRomGrid(null, onTimer);
