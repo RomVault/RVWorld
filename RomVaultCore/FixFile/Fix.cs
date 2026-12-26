@@ -18,6 +18,9 @@ namespace RomVaultCore.FixFile
     {
         public static void PerformFixes(ThreadWorker thWrk)
         {
+            if (thWrk == null)
+                return;
+
             try
             {
                 Stopwatch cacheSaveTimer = new Stopwatch();
@@ -25,6 +28,28 @@ namespace RomVaultCore.FixFile
                 if (Settings.rvSettings.CacheSaveTimerEnabled)
                 {
                     cacheSaveTimer.Start();
+                }
+
+                Action verify = null;
+                for (int i = 1; i < DB.DirRoot.ChildCount; i++)
+                {
+                    RvFile root = DB.DirRoot.Child(i);
+                    if (root.Tree.Checked == RvTreeRow.TreeSelect.UnSelected &&
+                        root != DB.GetToSortPrimary() && root != DB.GetToSortCache() && root != DB.GetToSortFileOnly())
+                        continue;
+
+                    string path = root.FullName;
+                    try
+                    {
+                        Action check = ToSortStorage.Watch(path);
+                        if (check != null)
+                            verify += () => CheckStorage(path, check, thWrk);
+                    }
+                    catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+                    {
+                        thWrk.Report(new bgwShowError(path, "Fixes skipped. " + ex.Message));
+                        return;
+                    }
                 }
 
                 if (!Report.Set(thWrk))
@@ -50,7 +75,9 @@ namespace RomVaultCore.FixFile
                 for (int i = 0; i < DB.DirRoot.ChildCount; i++)
                 {
                     RvFile tdir = DB.DirRoot.Child(i);
-                    ReturnCode returnCode = FixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
+                    ReturnCode returnCode;
+                    using (new WriteGuard(verify))
+                        returnCode = FixDir(tdir, tdir.Tree.Checked == RvTreeRow.TreeSelect.Selected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
                     if (returnCode != ReturnCode.Good && returnCode != ReturnCode.Cancel)
                     {
                         RepairStatus.ReportStatusReset();
@@ -71,7 +98,8 @@ namespace RomVaultCore.FixFile
             }
             catch (Exception exc)
             {
-                ReportError.UnhandledExceptionHandler(exc);
+                if (!thWrk.CancellationPending || !(exc is System.IO.IOException || exc is UnauthorizedAccessException))
+                    ReportError.UnhandledExceptionHandler(exc);
 
                 Report.ReportProgress(new bgwText("Updating Cache"));
 
@@ -80,6 +108,22 @@ namespace RomVaultCore.FixFile
 
 
                 Report.Set(null);
+            }
+        }
+
+        private static void CheckStorage(string path, Action verify, ThreadWorker worker)
+        {
+            try
+            {
+                verify();
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                // Some fix helpers handle I/O errors locally. Stop the rest of the queue too.
+                if (!worker.CancellationPending)
+                    worker.Report(new bgwShowError(path, "Fixes stopped. " + ex.Message));
+                worker.CancellationPending = true;
+                throw;
             }
         }
 
