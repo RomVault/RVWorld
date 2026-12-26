@@ -37,27 +37,27 @@
             </Style>
         </DataGrid.Styles>
         <DataGrid.Columns>
-            <DataGridTemplateColumn Header="Got" Width="65">
+            <DataGridTemplateColumn Header="Got" Tag="Summary" Width="65">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                         <controls:RomTypeCell Node="{Binding}"/>
                     </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="ROM (File)" Binding="{Binding rName}" Width="150"/>
-            <DataGridTextColumn Header="Merge" Binding="{Binding rMerge}" Width="60"/>
-            <DataGridTextColumn Header="Size" Binding="{Binding rSize}" Width="60"/>
-            <DataGridTextColumn Header="CRC32" Binding="{Binding rCRC32}" Width="175"/>
-            <DataGridTextColumn Header="SHA1" Binding="{Binding rSHA1}" Width="150"/>
-            <DataGridTextColumn Header="MD5" Binding="{Binding rMD5}" Width="150"/>
-            <DataGridTextColumn Header="AltSize" Binding="{Binding rAltSize}" Width="60" IsVisible="{Binding HasAltValues}"/>
-            <DataGridTextColumn Header="AltCRC32" Binding="{Binding rAltCRC32}" Width="175" IsVisible="{Binding HasAltValues}"/>
-            <DataGridTextColumn Header="AltSHA1" Binding="{Binding rAltSHA1}" Width="150" IsVisible="{Binding HasAltValues}"/>
-            <DataGridTextColumn Header="AltMD5" Binding="{Binding rAltMD5}" Width="150" IsVisible="{Binding HasAltValues}"/>
-            <DataGridTextColumn Header="Status" Binding="{Binding rStatus}" Width="175" IsVisible="{Binding HasStatusValues}"/>
-            <DataGridTextColumn Header="Modified Date/Time" Binding="{Binding rFileModDate}" Width="175" IsVisible="{Binding HasFileModDateValues}"/>
-            <DataGridTextColumn Header="ZipIndex" Binding="{Binding rZipIndex}" Width="175"/>
-            <DataGridTextColumn Header="Instance Count" Binding="{Binding rInstanceCount}" Width="125"/>
+            <controls:SelectableTextColumn Header="ROM (File)" Binding="{Binding rName}" Width="150"/>
+            <controls:SelectableTextColumn Header="Merge" Binding="{Binding rMerge}" Width="60"/>
+            <controls:SelectableTextColumn Header="Size" Tag="Size" Binding="{Binding rSize}" Width="60"/>
+            <controls:SelectableTextColumn Header="CRC32" Tag="CRC32" Binding="{Binding rCRC32}" Width="175"/>
+            <controls:SelectableTextColumn Header="SHA1" Tag="SHA1" Binding="{Binding rSHA1}" Width="150"/>
+            <controls:SelectableTextColumn Header="MD5" Tag="MD5" Binding="{Binding rMD5}" Width="150"/>
+            <controls:SelectableTextColumn Header="AltSize" Tag="AltSize" Binding="{Binding rAltSize}" Width="60" IsVisible="{Binding HasAltValues}"/>
+            <controls:SelectableTextColumn Header="AltCRC32" Tag="AltCRC32" Binding="{Binding rAltCRC32}" Width="175" IsVisible="{Binding HasAltValues}"/>
+            <controls:SelectableTextColumn Header="AltSHA1" Tag="AltSHA1" Binding="{Binding rAltSHA1}" Width="150" IsVisible="{Binding HasAltValues}"/>
+            <controls:SelectableTextColumn Header="AltMD5" Tag="AltMD5" Binding="{Binding rAltMD5}" Width="150" IsVisible="{Binding HasAltValues}"/>
+            <controls:SelectableTextColumn Header="Status" Binding="{Binding rStatus}" Width="175" IsVisible="{Binding HasStatusValues}"/>
+            <controls:SelectableTextColumn Header="Modified Date/Time" Binding="{Binding rFileModDate}" Width="175" IsVisible="{Binding HasFileModDateValues}"/>
+            <controls:SelectableTextColumn Header="ZipIndex" Binding="{Binding rZipIndex}" Width="175"/>
+            <controls:SelectableTextColumn Header="Instance Count" Binding="{Binding rInstanceCount}" Width="125"/>
         </DataGrid.Columns>
     </DataGrid>
 

@@ -38,17 +38,17 @@
             </Style>
         </DataGrid.Styles>
         <DataGrid.Columns>
-            <DataGridTemplateColumn Header="Type" Width="100">
+            <DataGridTemplateColumn Header="Type" Tag="Paths" Width="100">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                         <controls:GameTypeCell Node="{Binding}"/>
                     </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="Game (Directory /Zip)" Binding="{Binding gName}" Width="200"/>
-            <DataGridTextColumn Header="Description" Binding="{Binding gDescription}" Width="300" IsVisible="{Binding HasDescription}"/>
-            <DataGridTextColumn Header="Modified" Binding="{Binding gDate}" Width="200"/>
-            <DataGridTemplateColumn Header="Status" Width="*">
+            <controls:SelectableTextColumn Header="Game (Directory /Zip)" Binding="{Binding gName}" Width="200"/>
+            <controls:SelectableTextColumn Header="Description" Binding="{Binding gDescription}" Width="300" IsVisible="{Binding HasDescription}"/>
+            <controls:SelectableTextColumn Header="Modified" Tag="Summary" Binding="{Binding gDate}" Width="200"/>
+            <DataGridTemplateColumn Header="Status" Tag="Summary" Width="*">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                         <controls:GameStatusCell Node="{Binding}"/>
