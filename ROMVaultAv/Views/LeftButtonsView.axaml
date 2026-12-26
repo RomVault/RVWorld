@@ -6,6 +6,7 @@
              xmlns:helper="clr-namespace:RomVaultAv.Helper"
              mc:Ignorable="d" d:DesignWidth="80" d:DesignHeight="450"
              x:DataType="vm:LeftButtonsViewModel"
+             Background="{DynamicResource InfoBackgroundBrush}"
              x:Class="RomVaultAv.Views.LeftButtonsView">
 
     <Design.DataContext>

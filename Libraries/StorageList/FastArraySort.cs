@@ -21,14 +21,14 @@ namespace StorageList
 
             outArray = outList.ToArray();
 
-            SortArray(0, outArray.Length, outArray, sort, 0, 2);
+            SortArray(0, outArray.Length, outArray, new T[outArray.Length], sort, 0, 2);
         }
 
         public static T[] SortArray<T>(T[] arrToSort, SortOn<T> sortFunction, int parallelDepth = 2)
         {
             T[] sorted = new T[arrToSort.Length];
             arrToSort.CopyTo(sorted, 0);
-            SortArray(0, sorted.Length, sorted, sortFunction, 0, parallelDepth);
+            SortArray(0, sorted.Length, sorted, new T[sorted.Length], sortFunction, 0, parallelDepth);
             return sorted;
         }
 
@@ -37,12 +37,12 @@ namespace StorageList
         {
             T[] sorted = new T[arrToSort.Count];
             arrToSort.CopyTo(sorted, 0);
-            SortArray(0, sorted.Length, sorted, sortFunction, 0, parallelDepth);
+            SortArray(0, sorted.Length, sorted, new T[sorted.Length], sortFunction, 0, parallelDepth);
             return sorted.ToList();
         }
 
 
-        private static void SortArray<T>(int intBase, int intTop, T[] arrToSort, SortOn<T> sortFunction, int depth, int parallelDepth)
+        private static void SortArray<T>(int intBase, int intTop, T[] arrToSort, T[] scratch, SortOn<T> sortFunction, int depth, int parallelDepth)
         {
             int sortSize = intTop - intBase;
             if (sortSize <= 1) return;
@@ -63,69 +63,44 @@ namespace StorageList
                 return;
             }
 
-            int intMiddle = (intTop + intBase) / 2;
+            int intMiddle = intBase + sortSize / 2;
 
             if (depth < parallelDepth)
             {
-                Thread t0 = new Thread(() => SortArray(intBase, intMiddle, arrToSort, sortFunction, depth + 1, parallelDepth));
-                Thread t1 = new Thread(() => SortArray(intMiddle, intTop, arrToSort, sortFunction, depth + 1, parallelDepth));
-                t0.Start();
-                t1.Start();
-                t0.Join();
-                t1.Join();
+                SortParallel(intBase, intMiddle, intTop, arrToSort, scratch, sortFunction, depth + 1, parallelDepth);
             }
             else
             {
-                SortArray(intBase, intMiddle, arrToSort, sortFunction, depth + 1, parallelDepth);
-                SortArray(intMiddle, intTop, arrToSort, sortFunction, depth + 1, parallelDepth);
+                SortArray(intBase, intMiddle, arrToSort, scratch, sortFunction, depth + 1, parallelDepth);
+                SortArray(intMiddle, intTop, arrToSort, scratch, sortFunction, depth + 1, parallelDepth);
             }
 
-            int intBottomSize = intMiddle - intBase;
-            int intTopSize = intTop - intMiddle;
-
-            T[] arrBottom = new T[intBottomSize];
-            T[] arrTop = new T[intTopSize];
-
-            if (depth < parallelDepth)
+            // Parallel branches use disjoint ranges. Only the left half can be overwritten
+            // before it is read, and any unconsumed right tail is already in place.
+            Array.Copy(arrToSort, intBase, scratch, intBase, intMiddle - intBase);
+            int left = intBase;
+            int right = intMiddle;
+            int dest = intBase;
+            while (left < intMiddle && right < intTop)
             {
-                Thread t0 = new Thread(() => Array.Copy(arrToSort, intBase, arrBottom, 0, intBottomSize));
-                Thread t1 = new Thread(() => Array.Copy(arrToSort, intMiddle, arrTop, 0, intTopSize));
-                t0.Start();
-                t1.Start();
-                t0.Join();
-                t1.Join();
-            }
-            else
-            {
-                Array.Copy(arrToSort, intBase, arrBottom, 0, intBottomSize);
-                Array.Copy(arrToSort, intMiddle, arrTop, 0, intTopSize);
-            }
-
-            int intBottomCount = 0;
-            int intTopCount = 0;
-            int intCount = intBase;
-
-            while (intBottomCount < intBottomSize && intTopCount < intTopSize)
-            {
-                if (sortFunction(arrBottom[intBottomCount], arrTop[intTopCount]) < 1)
-                {
-                    arrToSort[intCount++] = arrBottom[intBottomCount++];
-                }
+                if (sortFunction(scratch[left], arrToSort[right]) <= 0)
+                    arrToSort[dest++] = scratch[left++];
                 else
-                {
-                    arrToSort[intCount++] = arrTop[intTopCount++];
-                }
+                    arrToSort[dest++] = arrToSort[right++];
             }
 
-            while (intBottomCount < intBottomSize)
-            {
-                arrToSort[intCount++] = arrBottom[intBottomCount++];
-            }
+            if (left < intMiddle)
+                Array.Copy(scratch, left, arrToSort, dest, intMiddle - left);
+        }
 
-            while (intTopCount < intTopSize)
-            {
-                arrToSort[intCount++] = arrTop[intTopCount++];
-            }
+        private static void SortParallel<T>(int start, int middle, int end, T[] items, T[] scratch, SortOn<T> sort, int depth, int parallelDepth)
+        {
+            Thread t0 = new Thread(() => SortArray(start, middle, items, scratch, sort, depth, parallelDepth));
+            Thread t1 = new Thread(() => SortArray(middle, end, items, scratch, sort, depth, parallelDepth));
+            t0.Start();
+            t1.Start();
+            t0.Join();
+            t1.Join();
         }
     }
 }

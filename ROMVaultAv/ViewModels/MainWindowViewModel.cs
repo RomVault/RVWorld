@@ -23,6 +23,8 @@ namespace RomVaultAv.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
+    public string Title { get; } = $"RomVault ({AboutViewModel.AppVersion}) {Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)}";
+
     public TopMenuViewModel TopMenu { get; } = new();
     public LeftButtonsViewModel LeftButtons { get; } = new();
 
@@ -545,6 +547,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         // update the dats (modal, so like FrmMain this does not use Start/Finish)
         ProgressWindow window = new ProgressWindow("Scanning Dats", DatUpdate.UpdateDat, UpdateFinished, true);
+        Start();
         window.ShowDialog(owner);
 
     }
@@ -566,6 +569,8 @@ public partial class MainWindowViewModel : ViewModelBase
         if (selected is not null)
             Tree.Select(selected);
         DatSetSelected(selected);
+
+        Finish();
     }
 
     /// <summary>
