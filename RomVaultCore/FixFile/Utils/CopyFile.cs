@@ -155,7 +155,8 @@ namespace RomVaultCore.FixFile.Utils
                 if (_buffer == null || _buffer.Length < bufferSize)
                     _buffer = new byte[bufferSize];
 
-                bool hashInline = !rawCopy && streamSize <= SmallBufferSize && zipFileOut == null;
+                bool hashInline = !rawCopy && streamSize <= SmallBufferSize &&
+                    (zipFileOut == null || fileOut.FileType == FileType.FileZip);
                 if (!rawCopy && !hashInline)
                 {
                     tcrc32 = new ThreadCRC();
@@ -284,7 +285,7 @@ namespace RomVaultCore.FixFile.Utils
                 // if we did a full copy then we just calculated all the checksums while doing the copy
                 if (hashInline)
                 {
-                    // The entire file is still in the copy buffer after a single loose-file write.
+                    // The entire file is still in the copy buffer after the single write.
                     int length = (int)streamSize;
                     bCRC = CRC.CalculateDigestB(_buffer, 0, (uint)length);
                     if (Settings.rvSettings.FixLevel != EFixLevel.Level1)
