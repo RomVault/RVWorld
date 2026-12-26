@@ -52,33 +52,37 @@ namespace RomVaultCore.RvDB
                 switch (res)
                 {
                     case 0:
-                        // on the crazy off chance that there are 2 files in a zip with the exact same name...
-                        // need to do the double name check.
-                        List<ScannedFile> scannedFiles = new List<ScannedFile>();
+                        // Only duplicate names need a record of which entries matched.
                         int filesCount = 1;
-                        scannedFiles.Add(scannedFile);
-
                         while (scannedFileIndex + filesCount < fileArchive.Count && RVSorters.CompareName(dbChild, fileArchive[scannedFileIndex + filesCount]) == 0)
-                        {
-                            scannedFiles.Add(fileArchive[scannedFileIndex + filesCount]);
                             filesCount++;
+
+                        if (filesCount == 1)
+                        {
+                            dbChildIndex++;
+                            scannedFileIndex++;
+                            if (dbChild.CompareWithAlt(scannedFile, out bool alt))
+                                dbChild.FileMergeIn(scannedFile, alt);
+                            else
+                                FileAdd(scannedFile, dbChildIndex);
+                            break;
                         }
+
                         bool[] fileFound = new bool[filesCount];
                         for (int fileIndex = 0; fileIndex < filesCount; fileIndex++)
                         {
-                            bool matched = dbChild.CompareWithAlt(scannedFiles[fileIndex], out bool altMatch);
-                            if (!matched)
+                            ScannedFile entry = fileArchive[scannedFileIndex + fileIndex];
+                            if (!dbChild.CompareWithAlt(entry, out bool altMatch))
                                 continue;
                             fileFound[fileIndex] = true;
-                            dbChild.FileMergeIn(scannedFiles[fileIndex], altMatch);
+                            dbChild.FileMergeIn(entry, altMatch);
                         }
 
                         dbChildIndex++;
                         for (int fileIndex = 0; fileIndex < filesCount; fileIndex++)
                         {
-                            if (fileFound[fileIndex])
-                                continue;
-                            FileAdd(scannedFiles[fileIndex], dbChildIndex);
+                            if (!fileFound[fileIndex])
+                                FileAdd(fileArchive[scannedFileIndex + fileIndex], dbChildIndex);
                         }
                         scannedFileIndex += filesCount;
                         break;
@@ -141,13 +145,14 @@ namespace RomVaultCore.RvDB
 
         public void MarkAsMissing()
         {
-            for (int i = 0; i < ChildCount; i++)
+            // A rescan can drop every non-DAT entry. Remove from the tail so
+            // the common all-removed case does not shift the remaining list.
+            for (int i = ChildCount - 1; i >= 0; i--)
             {
                 RvFile dbChild = Child(i);
                 if (dbChild.FileRemove() == EFile.Delete)
                 {
                     ChildRemove(i);
-                    i--;
                 }
                 else
                 {
