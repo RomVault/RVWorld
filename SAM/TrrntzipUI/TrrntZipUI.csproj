@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\TrrntZipUICore\TrrntZipUICore.csproj" />
+    <ProjectReference Include="..\TrrntzipUICore\TrrntZipUICore.csproj" />
   </ItemGroup>
 
 </Project>

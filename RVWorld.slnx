@@ -43,7 +43,7 @@
     <Project Path="SAM/TrrntZipCMD/TrrntZipCMD.csproj">
       <Platform Solution="*|x64" Project="X64" />
     </Project>
-    <Project Path="SAM/TrrntZipUI/TrrntZipUI.csproj">
+    <Project Path="SAM/TrrntzipUI/TrrntZipUI.csproj">
       <Platform Solution="*|x64" Project="X64" />
     </Project>
     <Project Path="SAM/TrrntzipUICore/TrrntZipUICore.csproj">
