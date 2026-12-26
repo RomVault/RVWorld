@@ -92,9 +92,21 @@ namespace RomVaultAv.Helper
                 _parent.Closed += OnParentClosed;
             }
 
+            // X11 can report the previous state again while a request is pending.
+            // Only entering or leaving Minimized should update the other window.
+            private static bool MinimizedStateChanged(AvaloniaPropertyChangedEventArgs e)
+            {
+                if (e.Property != Window.WindowStateProperty)
+                    return false;
+
+                bool wasMinimized = e.GetOldValue<WindowState>() == WindowState.Minimized;
+                bool isMinimized = e.GetNewValue<WindowState>() == WindowState.Minimized;
+                return wasMinimized != isMinimized;
+            }
+
             private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
             {
-                if (e.Property != Window.WindowStateProperty || _parentClosed)
+                if (_parentClosed || !MinimizedStateChanged(e))
                     return;
 
                 if (e.GetNewValue<WindowState>() == WindowState.Minimized)
@@ -114,7 +126,7 @@ namespace RomVaultAv.Helper
 
             private void OnParentPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
             {
-                if (e.Property != Window.WindowStateProperty)
+                if (!MinimizedStateChanged(e))
                     return;
 
                 // Parent restored from the taskbar: bring this window back with it.

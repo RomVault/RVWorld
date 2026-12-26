@@ -30,10 +30,9 @@ namespace ROMVault
                 strVersion += $" WIP{Version.Revision}";
 
             Application.SetCompatibleTextRenderingDefault(false);
-#if NET10_0 || NET11_0
+
             Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
             Application.SetDefaultFont(new Font(new FontFamily("Microsoft Sans Serif"), 8.25f));
-#endif
 
             Settings.readSettings += ExtHelper.readSettings;
             Settings.writeSettings += ExtHelper.writeSettings;
@@ -64,11 +63,9 @@ namespace ROMVault
             ReportError.SendErrorMessageExternalLink += ExtHelper.SendErrorMessage;
             RvFile.sendMIA += MIA.SendMIAFound;
             RomVaultCore.ReadDat.DatUpdate.UpdateMIAExternal += MIA.UpdateMIA;
-#if NET10_0 || NET11_0
+
             string appName = Environment.ProcessPath;
-#else
-            string appName = Assembly.GetEntryAssembly().Location;
-#endif
+
             appName = Path.GetDirectoryName(appName);
             appName = appName.Replace("\\", "_");
             appName = appName.Replace("/", "_");

@@ -33,7 +33,7 @@ namespace RomVaultCore.FindFix
 
             DatRule datRule = null;
             if (nextSelect)
-                datRule = ReadDat.DatReader.FindDatRule(basePath.DatTreeFullName + "\\");
+                datRule = ReadDat.DatReader.FindDatRule(basePath.DatTreeFullName + RVIO.Path.DirSeparatorChar);
 
             for (int i = 0; i < basePath.ChildCount; i++)
             {

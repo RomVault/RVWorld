@@ -141,6 +141,14 @@ public partial class RVTreeRowViewModel : ViewModelBase
             child.Refresh();
     }
 
+    public void RefreshTreeSettings()
+    {
+        OnPropertyChanged(nameof(IsChecked));
+        OnPropertyChanged(nameof(IsExpanded));
+        UpdateExtraInfo();
+        foreach (RVTreeRowViewModel child in Children)
+            child.RefreshTreeSettings();
+    }
 
 
     public string Name { get { return BuildText(); } }

@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
              mc:Ignorable="d" d:DesignWidth="210" d:DesignHeight="160"
              x:DataType="vm:FilterViewModel"
+             Background="{DynamicResource InfoBackgroundBrush}"
              x:Class="RomVaultAv.Views.FilterView">
     <Design.DataContext>
         <vm:FilterViewModel/>

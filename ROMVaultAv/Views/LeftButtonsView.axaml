@@ -4,8 +4,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:RomVaultAv.ViewModels"
              xmlns:helper="clr-namespace:RomVaultAv.Helper"
-             mc:Ignorable="d" d:DesignWidth="100" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="80" d:DesignHeight="450"
              x:DataType="vm:LeftButtonsViewModel"
+             Background="{DynamicResource InfoBackgroundBrush}"
              x:Class="RomVaultAv.Views.LeftButtonsView">
 
     <Design.DataContext>
@@ -62,26 +63,49 @@
 
 
 
-    <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Vertical">
-        <Button x:Name="bUpdate" Classes="ImageButton" ToolTip.Tip="Update DAT" IsEnabled="{Binding IsIdle}">
-            <Image Stretch="Uniform"/>
-        </Button>
-        <Button x:Name="bScan" Classes="ImageButton" ToolTip.Tip="Scan" IsEnabled="{Binding IsIdle}">
-            <Image Stretch="Uniform"/>
-        </Button>
-        <Button x:Name="bFindFix" Classes="ImageButton" ToolTip.Tip="Find Fix" IsEnabled="{Binding IsIdle}">
-            <Image Stretch="Uniform"/>
-        </Button>
-        <Button x:Name="bFix" Classes="ImageButton" ToolTip.Tip="Fix" IsEnabled="{Binding IsIdle}">
-            <Image Stretch="Uniform"/>
-        </Button>
-        <Button x:Name="bReport" Classes="ImageButton" IsEnabled="{Binding IsIdle}"
-                ToolTip.Tip="Left Click: Fix DATs (Missing &amp; MIA only)&#x0a;Right Click: Fix DATs (including Fixable)">
-            <Image Stretch="Uniform"/>
-        </Button>
-
-
-    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid RowDefinitions="Auto,*,Auto" MinHeight="510">
+            <StackPanel Grid.Row="0" Orientation="Vertical">
+                <Button x:Name="bUpdate" Classes="ImageButton" ToolTip.Tip="Update DAT" IsEnabled="{Binding IsIdle}">
+                    <Image Stretch="Uniform"/>
+                </Button>
+                <Button x:Name="bScan" Classes="ImageButton" ToolTip.Tip="Scan" IsEnabled="{Binding IsIdle}">
+                    <Image Stretch="Uniform"/>
+                </Button>
+                <Button x:Name="bFindFix" Classes="ImageButton" ToolTip.Tip="Find Fix" IsEnabled="{Binding IsIdle}">
+                    <Image Stretch="Uniform"/>
+                </Button>
+                <Button x:Name="bFix" Classes="ImageButton" ToolTip.Tip="Fix" IsEnabled="{Binding IsIdle}">
+                    <Image Stretch="Uniform"/>
+                </Button>
+                <Button x:Name="bReport" Classes="ImageButton" IsEnabled="{Binding IsIdle}"
+                        ToolTip.Tip="Left Click: Fix DATs (Missing &amp; MIA only)&#x0a;Right Click: Fix DATs (including Fixable)">
+                    <Image Stretch="Uniform"/>
+                </Button>
+            </StackPanel>
+            <StackPanel Grid.Row="2" HorizontalAlignment="Left">
+                <TextBlock Text="Tree Pre-Sets"/>
+                <Grid ColumnDefinitions="40,40" RowDefinitions="40,40">
+                    <Button x:Name="bDefault1" Grid.Row="0" Grid.Column="0" Classes="ImageButton" IsEnabled="{Binding IsIdle}"
+                            ToolTip.Tip="Right Click: Save Tree Settings&#x0a;Left Click: Load Tree Settings">
+                        <Image Source="{helper:AssetBitmap default1}" Stretch="Uniform"/>
+                    </Button>
+                    <Button x:Name="bDefault2" Grid.Row="0" Grid.Column="1" Classes="ImageButton" IsEnabled="{Binding IsIdle}"
+                            ToolTip.Tip="Right Click: Save Tree Settings&#x0a;Left Click: Load Tree Settings">
+                        <Image Source="{helper:AssetBitmap default2}" Stretch="Uniform"/>
+                    </Button>
+                    <Button x:Name="bDefault3" Grid.Row="1" Grid.Column="0" Classes="ImageButton" IsEnabled="{Binding IsIdle}"
+                            ToolTip.Tip="Right Click: Save Tree Settings&#x0a;Left Click: Load Tree Settings">
+                        <Image Source="{helper:AssetBitmap default3}" Stretch="Uniform"/>
+                    </Button>
+                    <Button x:Name="bDefault4" Grid.Row="1" Grid.Column="1" Classes="ImageButton" IsEnabled="{Binding IsIdle}"
+                            ToolTip.Tip="Right Click: Save Tree Settings&#x0a;Left Click: Load Tree Settings">
+                        <Image Source="{helper:AssetBitmap default4}" Stretch="Uniform"/>
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
 
 
 </UserControl>

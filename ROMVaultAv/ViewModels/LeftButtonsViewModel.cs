@@ -11,6 +11,8 @@ namespace RomVaultAv.ViewModels;
 /// <param name="IsShift">True when Shift was held during the click.</param>
 public sealed record ButtonClickInfo(bool IsRightClick, bool IsShift);
 
+public sealed record TreePresetClickInfo(int Index, bool IsRightClick);
+
 public partial class LeftButtonsViewModel : ViewModelBase
 {
     /// <summary>
@@ -23,6 +25,7 @@ public partial class LeftButtonsViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(FindFixesCommand))]
     [NotifyCanExecuteChangedFor(nameof(FixFilesCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TreePresetCommand))]
     public partial bool IsIdle { get; set; } = true;
 
     /// <summary>Raised when Update DATs is clicked.</summary>
@@ -40,6 +43,8 @@ public partial class LeftButtonsViewModel : ViewModelBase
     /// <summary>Raised when Report is clicked.</summary>
     public event EventHandler<ButtonClickInfo>? ReportClicked;
 
+    public event EventHandler<TreePresetClickInfo>? TreePresetClicked;
+
     /// <param name="click">Which mouse button was used and whether Shift was held.</param>
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void UpdateDats(ButtonClickInfo click) => UpdateDatsClicked?.Invoke(this, click);
@@ -55,4 +60,7 @@ public partial class LeftButtonsViewModel : ViewModelBase
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void Report(ButtonClickInfo click) => ReportClicked?.Invoke(this, click);
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private void TreePreset(TreePresetClickInfo click) => TreePresetClicked?.Invoke(this, click);
 }

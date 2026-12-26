@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net10.0-windows;net48</TargetFrameworks>
+    <TargetFrameworks>net10.0-windows</TargetFrameworks>
     <Nullable>disable</Nullable>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
     <UseWindowsForms>true</UseWindowsForms>

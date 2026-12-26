@@ -16,20 +16,27 @@
                 <ResourceInclude Source="avares://RomVaultAv/Resources/Icons.axaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- Borders around the values in the DAT and game info panels. -->
+            <!-- Shared panel background and info panel borders. -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="InfoBorderBrush" Color="#404040"/>
+                    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="Transparent"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SystemRegionBrush" Color="#1A1A1A"/>
                     <SolidColorBrush x:Key="InfoBorderBrush" Color="#606060"/>
+                    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#282828"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Application.Resources>
 
     <Application.Styles>
-        <FluentTheme />
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Dark" BaseHigh="#D9D9D9"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
 
         <Style Selector="DataGrid">

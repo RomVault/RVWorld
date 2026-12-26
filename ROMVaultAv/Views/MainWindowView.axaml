@@ -8,7 +8,7 @@
         x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/chip.ico"
         FontSize="12"
-        Title="RomVault - Avalonia">
+        Title="{Binding Title}">
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
@@ -61,7 +61,7 @@
         <Grid RowDefinitions="160,*" ColumnSpacing="6" RowSpacing="6">
 
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="100"/>
+                <ColumnDefinition Width="80"/>
                 <ColumnDefinition Width="400" MinWidth="300"/>
                 <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="*" MinWidth="100"/>

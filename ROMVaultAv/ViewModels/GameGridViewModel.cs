@@ -4,7 +4,6 @@ using RomVaultCore.RvDB;
 using System;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 
 namespace RomVaultAv.ViewModels;
 
@@ -46,33 +45,8 @@ public partial class GameGridViewModel : ViewModelBase
 
     partial void OnSelectedGameChanged(GameNode? value)
     {
-        if (value is not null)
-        {
-            OnRowSelected(value.gFile);
-        }
-    }
-
-    /// <summary>
-    /// Runs a scan against the selected row. Parameter is the scan level (1-3).
-    /// </summary>
-    [RelayCommand]
-    private void Scan(string? level)
-    {
-        GameNode? node = SelectedGame;
-        if (node is null)
-        {
-            return;
-        }
-
-        // TODO: replace with the real scan once the scanning service exists.
-        System.Diagnostics.Debug.WriteLine(
-            $"Scan{level} requested for '{node.gName}' ({node.gDescription}), dated {node.gDate:yyyy-MM-dd}.");
-    }
-
-    [RelayCommand]
-    private void OpenDir()
-    {
-        // TODO: open the selected game's directory.
+        if ((value?.gFile ?? CurrentDir) is RvFile file)
+            OnRowSelected(file);
     }
 
     public event EventHandler<RvFile>? RowSelected;

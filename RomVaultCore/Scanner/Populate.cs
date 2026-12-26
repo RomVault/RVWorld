@@ -79,7 +79,7 @@ namespace RomVaultCore.Scanner
             DirectoryInfo directory = new DirectoryInfo(RVIO.NameFix.AddLongPathPrefix(fullNameCase));
             FileSystemInfo[] entries = directory.GetFileSystemInfos();
 
-            DatRule datRule = ReadDat.DatReader.FindDatRule(dbDir.DatTreeFullName + "\\");
+            DatRule datRule = ReadDat.DatReader.FindDatRule(dbDir.DatTreeFullName + Path.DirSeparatorChar);
             List<Regex> regexList = (datRule != null && datRule.IgnoreFilesRegex != null && datRule.IgnoreFilesScanRegex.Count > 0)
                 ? datRule.IgnoreFilesScanRegex
                 : Settings.rvSettings.IgnoreFilesScanRegex;

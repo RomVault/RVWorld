@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-	  <TargetFrameworks>net10.0-windows;net48</TargetFrameworks>
+	  <TargetFrameworks>net10.0-windows</TargetFrameworks>
 	  <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>Dark</RootNamespace>
     <AssemblyName>Dark</AssemblyName>

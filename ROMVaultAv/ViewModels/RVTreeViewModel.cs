@@ -285,6 +285,12 @@ public partial class RVTreeViewModel : ViewModelBase
             row.Refresh();
     }
 
+    public void RefreshTreeSettings()
+    {
+        foreach (RVTreeRowViewModel row in Children)
+            row.RefreshTreeSettings();
+    }
+
     /// <summary>
     /// Rebuilds the tree from <paramref name="dirTree"/> (normally DB.DirRoot).
     /// </summary>
