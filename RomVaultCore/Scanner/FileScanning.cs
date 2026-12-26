@@ -183,9 +183,9 @@ namespace RomVaultCore.Scanner
             if (_thWrk.CancellationPending || _fileErrorAbort)
                 return;
 
+            fileDir.Sort();
             if (checkIndex == null)
                 dbDir.GotStatus = GotStatus.Got;
-            fileDir.Sort();
 
             // now we scan down the dbDir and the fileDir, comparing them.
             // if we find a match we mark dbDir as found.
