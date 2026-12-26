@@ -27,6 +27,12 @@ namespace RomVaultCore.FindFix
 
         public static void CheckRemovePartial(RvFile basePath)
         {
+            if (Settings.rvSettings.DatRules.Exists(rule => rule.CompleteOnly))
+                CheckPartialTree(basePath);
+        }
+
+        private static void CheckPartialTree(RvFile basePath)
+        {
             bool nextSelect = false;
             if (basePath.Tree != null)
                 nextSelect = basePath.Tree.Checked == RvTreeRow.TreeSelect.Selected;
@@ -44,7 +50,7 @@ namespace RomVaultCore.FindFix
                         RemovePartialSets(child);
                 }
                 else
-                    CheckRemovePartial(child);
+                    CheckPartialTree(child);
             }
         }
 
