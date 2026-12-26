@@ -65,7 +65,9 @@ namespace StorageList
 
             int intMiddle = intBase + sortSize / 2;
 
-            if (depth < parallelDepth)
+            // Starting two dedicated threads costs more than sorting a small
+            // range inline, especially for sparse Find Fixes indexes.
+            if (depth < parallelDepth && sortSize >= 8192)
             {
                 SortParallel(intBase, intMiddle, intTop, arrToSort, scratch, sortFunction, depth + 1, parallelDepth);
             }
