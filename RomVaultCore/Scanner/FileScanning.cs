@@ -21,6 +21,46 @@ namespace RomVaultCore.Scanner
         public static EScanLevel EScanLevel;
         private static bool _fileErrorAbort;
 
+        private static Action _verifyStorage;
+
+        // A protected root must be present even when the underlying mount point still exists.
+        private static bool StartStorageCheck(RvFile root)
+        {
+            _verifyStorage = null;
+            if (!root.IsInToSort)
+                return true;
+
+            try
+            {
+                _verifyStorage = ToSortStorage.Watch(root.FullName);
+                if (_verifyStorage != null && !RVIO.Directory.Exists(root.FullName))
+                    throw new System.IO.IOException("Storage unavailable.");
+                return true;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                _thWrk.Report(new bgwShowError(root.FullName, "Scan skipped. " + ex.Message));
+                return false;
+            }
+        }
+
+        internal static bool VerifyStorage(string path)
+        {
+            try
+            {
+                _verifyStorage?.Invoke();
+                if (_verifyStorage != null && !RVIO.Directory.Exists(path))
+                    throw new System.IO.IOException("Storage unavailable.");
+                return true;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                _thWrk.Report(new bgwShowError(path, "Scan stopped. " + ex.Message));
+                _fileErrorAbort = true;
+                return false;
+            }
+        }
+
         public static void ScanFiles(ThreadWorker thWrk)
         {
 #if !DEBUG
@@ -58,6 +98,11 @@ namespace RomVaultCore.Scanner
                 //Scan the list of directories.
                 for (int i = 0; i < lstDir.Count; i++)
                 {
+                    if (_thWrk.CancellationPending)
+                        break;
+                    if (!StartStorageCheck(lstDir[i]))
+                        continue;
+
                     _thWrk.Report(i + 1);
                     _thWrk.Report(new bgwText("Scanning Dir : " + lstDir[i].FullName));
                     string lDir = lstDir[i].FullName;
@@ -77,6 +122,7 @@ namespace RomVaultCore.Scanner
                     }
                 }
 
+                _verifyStorage = null;
                 _thWrk.Report(new bgwText("Updating Cache"));
                 DB.Write();
 
@@ -92,6 +138,7 @@ namespace RomVaultCore.Scanner
             {
                 ReportError.UnhandledExceptionHandler(exc);
 
+                _verifyStorage = null;
                 _thWrk?.Report(new bgwText("Updating Cache"));
                 DB.Write();
                 _thWrk?.Report(new bgwText("Complete"));
@@ -183,6 +230,8 @@ namespace RomVaultCore.Scanner
 
             _thWrk.Report(new bgwSetRange2(fileDir.Count));
             _thWrk.Report(new bgwRange2Visible(true));
+            if (_fileErrorAbort || (_verifyStorage != null && !VerifyStorage(dbDir.FullNameCase)))
+                return;
 
             if (_thWrk.CancellationPending)
             {

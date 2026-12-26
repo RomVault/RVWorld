@@ -105,8 +105,13 @@ namespace RomVaultCore.Scanner
             foreach (FileInfo oFile in oFiles)
             {
                 string fName = oFile.Name;
+                if (dbDir.IsInToSort && string.Equals(fName, ToSortStorage.MarkerName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 if (fName.StartsWith("__RomVault.") && fName.EndsWith(".tmp"))
                 {
+                    if (!FileScanning.VerifyStorage(fullNameCase))
+                        return fileDir;
                     try
                     {
                         File.Delete(oFile.FullName);
