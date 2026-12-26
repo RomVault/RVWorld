@@ -35,5 +35,28 @@ namespace RomVaultCore
             catch (EntryPointNotFoundException) { } // Older libc without statx.
             return 0;
         }
+
+        public static string GetShare(ulong id, IEnumerable<string> mounts)
+        {
+            // Keep the kernel's escaped fields. Mount IDs change across remounts,
+            // so persist only the filesystem, source, mounted subtree and mount point.
+            string prefix = id + " ";
+            foreach (string line in mounts)
+            {
+                if (!line.StartsWith(prefix, StringComparison.Ordinal))
+                    continue;
+
+                string[] fields = line.Split(' ');
+                int separator = fields.Length > 6 ? Array.IndexOf(fields, "-", 6) : -1;
+                if (separator < 0 || separator + 2 >= fields.Length)
+                    break;
+                string type = fields[separator + 1];
+                if (type != "cifs" && type != "smb3")
+                    return null;
+
+                return string.Join(" ", type, fields[separator + 2], fields[3], fields[4]);
+            }
+            throw new IOException("The mount changed while checking the storage. Retry when it is available.");
+        }
     }
 }

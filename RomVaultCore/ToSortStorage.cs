@@ -22,22 +22,46 @@ namespace RomVaultCore
             return Settings.rvSettings.ToSortStorage.FirstOrDefault(s => string.Equals(s.DirectoryPath, fullPath, comparison));
         }
 
+        // Capture the stable identity once. Never replace a recorded share with
+        // the local directory exposed by an unmount, or with another share.
         public static Action Watch(string path)
         {
             string fullPath = Path.GetFullPath(path);
             ToSortStorage expected = Find(fullPath);
-            if (expected?.MarkerPath == null)
+            ulong id = LinuxMount.GetId(fullPath);
+            string share = id == 0 ? null : LinuxMount.GetShare(id, File.ReadLines("/proc/self/mountinfo"));
+            if (expected == null && share == null)
                 return null;
 
+            if (expected?.Share != null && expected.Share != share)
+                throw new IOException("The expected SMB share is unavailable. Reconnect it and try again.");
+
+            // A mount ID is useful within one operation. Check it again before
+            // merging a directory listing or modifying files, without reparsing /proc.
             void Verify()
             {
-                if (!Directory.Exists(fullPath))
-                    throw new IOException("The protected ToSort directory is unavailable.");
-                if (ReadMarker(expected.MarkerPath) != expected.MarkerId)
-                    throw new IOException("The storage marker belongs to a different volume.");
+                if (share != null && LinuxMount.GetId(fullPath) != id)
+                    throw new IOException("The SMB mount changed during the operation.");
+                if (expected?.MarkerPath != null)
+                {
+                    if (!Directory.Exists(fullPath))
+                        throw new IOException("The protected ToSort directory is unavailable.");
+                    if (ReadMarker(expected.MarkerPath) != expected.MarkerId)
+                        throw new IOException("The storage marker belongs to a different volume.");
+                }
             }
 
             Verify();
+            if (share != null && expected?.Share == null)
+            {
+                Save(fullPath, new ToSortStorage
+                {
+                    DirectoryPath = fullPath,
+                    Share = share,
+                    MarkerPath = expected?.MarkerPath,
+                    MarkerId = expected?.MarkerId
+                });
+            }
             return Verify;
         }
 
