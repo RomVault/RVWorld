@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using RomVaultCore.FixFile.Utils;
 using RomVaultCore.RvDB;
 using RVIO;
@@ -154,20 +153,23 @@ namespace RomVaultCore.FixFile
                     return returnCode;
                 }
 
-                while (fileProcessQueue.Any())
+                // FixBase can append more work. Retire each item after it runs
+                // so membership checks can enqueue it again without shifting the list.
+                int processed = 0;
+                while (processed < fileProcessQueue.Count)
                 {
-                    returnCode = FixBase(fileProcessQueue[0], true, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
+                    returnCode = FixBase(fileProcessQueue[processed], true, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
                     if (returnCode != ReturnCode.Good)
-                    {
-                        return returnCode;
-                    }
-                    fileProcessQueue.RemoveAt(0);
-
-                    if (Report.CancellationPending())
-                    {
                         break;
-                    }
+
+                    fileProcessQueue[processed++] = null;
+                    if (Report.CancellationPending())
+                        break;
                 }
+                if (processed > 0)
+                    fileProcessQueue.RemoveRange(0, processed);
+                if (returnCode != ReturnCode.Good)
+                    return returnCode;
 
                 if (totalFixed != reportedFixed)
                 {
