@@ -28,8 +28,9 @@ namespace RomVaultCore.Utils
         {
             try
             {
-                if (!Directory.Exists(DB.GetToSortPrimary().Name))
-                    Directory.CreateDirectory(DB.GetToSortPrimary().Name);
+                string path = DB.GetToSortPrimary().FullName;
+                if (!Directory.Exists(path) && ToSortStorage.Find(path) == null)
+                    Directory.CreateDirectory(path);
             }
             catch { }
         }
