@@ -85,6 +85,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Tree.DirMappingsRequested += (sender, node) => ShowDirectoryMappings(node.dTree.TreeFullName, true);
         Tree.ScanRequested += (sender, e) => ScanRoms(e.Level, e.Node.dTree);
         Tree.OpenDirectoryRequested += (sender, node) => OpenDirectory(node.dTree);
+        Tree.VolumeMarkerRequested += OnVolumeMarkerRequested;
         Tree.SaveFixDatsRequested += async (sender, node) => await MakeFixDat(node.dTree, true);
         Tree.SaveFullDatRequested += (sender, node) => SaveFullDat(node.dTree);
         Tree.ResetCorruptRequested += (sender, node) => ResetCorrupt(node.dTree);
@@ -346,6 +347,31 @@ public partial class MainWindowViewModel : ViewModelBase
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
             await Helper.MessageBox.ShowAsync(owner, ex.Message, "Cannot add ToSort directory");
+        }
+    }
+
+    private async void OnVolumeMarkerRequested(object? sender, RVTreeRowViewModel node)
+    {
+        Window? owner = MainWindow;
+        if (owner is null || Working)
+            return;
+
+        string path = node.dTree.FullName;
+        string? folder = await Helper.FolderPicker.PickFolderAsync(owner,
+            "Create or use .romvault-volume in ToSort or a parent folder on the same volume", path);
+        if (folder is null || Working)
+            return;
+
+        try
+        {
+            ToSortStorage.EnableMarker(path, folder);
+            node.RefreshMenuState();
+            await Helper.MessageBox.ShowAsync(owner, "RomVault will check this marker before scans and fixes:\n" +
+                Path.Combine(folder, ToSortStorage.MarkerName), "Volume marker enabled");
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            await Helper.MessageBox.ShowAsync(owner, ex.Message, "Cannot enable volume marker");
         }
     }
 

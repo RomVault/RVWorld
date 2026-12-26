@@ -52,6 +52,39 @@ namespace RomVaultCore
             throw new IOException("Invalid .romvault-volume file. Expected a single UUID.");
         }
 
+        public static void EnableMarker(string path, string folder)
+        {
+            string root = Path.GetFullPath(path);
+            string parent = Path.GetFullPath(folder);
+            StringComparison comparison = RVIO.Unix.IsUnix ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            DirectoryInfo dir = new DirectoryInfo(root);
+            while (dir != null && !string.Equals(dir.FullName, parent, comparison))
+                dir = dir.Parent;
+            if (dir == null || !Directory.Exists(root))
+                throw new IOException("Choose the ToSort directory or one of its parent directories.");
+
+            Action verify = Watch(root);
+            if (LinuxMount.GetId(root) != LinuxMount.GetId(parent))
+                throw new IOException("The marker must be on the same mount as the ToSort directory.");
+
+            string marker = Path.Combine(parent, MarkerName);
+            if (!File.Exists(marker))
+            {
+                verify?.Invoke();
+                using (var stream = new FileStream(marker, FileMode.CreateNew, FileAccess.Write))
+                using (var writer = new StreamWriter(stream))
+                    writer.WriteLine(Guid.NewGuid().ToString("D"));
+            }
+
+            Save(root, new ToSortStorage
+            {
+                DirectoryPath = root,
+                Share = Find(root)?.Share,
+                MarkerPath = marker,
+                MarkerId = ReadMarker(marker)
+            });
+        }
+
         public static void Remove(string path) => Save(path, null);
 
         private static void Save(string path, ToSortStorage entry)
