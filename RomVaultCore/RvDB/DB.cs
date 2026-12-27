@@ -132,7 +132,7 @@ namespace RomVaultCore.RvDB
                 var root = DesktopCache.Load(path, worker);
                 if (root != null)
                 {
-                    DesktopCache.Active?.Close();
+                    DesktopCache.Active?.CloseSession();
                     DirRoot = root;
                     NormalizeToSortRoots();
                     UpdateFixToSortStatus(root);
@@ -144,7 +144,7 @@ namespace RomVaultCore.RvDB
 
         public static void Read(ThreadWorker thWrk)
         {
-            DesktopCache.Active?.Close();
+            DesktopCache.Active?.CloseSession();
             ThWrk = thWrk;
             string cacheFilename = Settings.rvSettings.CacheFile;
             if (!File.Exists(cacheFilename))

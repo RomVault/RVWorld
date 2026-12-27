@@ -48,18 +48,12 @@ namespace RomVaultCore.RvDB
 
         internal void AcceptTreeEdits() => _modified = File.GetLastWriteTimeUtc(_path);
 
-        private BinaryReader Input
-        {
-            get
-            {
-                if (_input == null)
-                    _input = new BinaryReader(new FileStream(_path, FileMode.Open, FileAccess.Read,
-                        FileShare.ReadWrite | FileShare.Delete, 65536));
-                return _input;
-            }
-        }
+        private bool _retired;
 
-        internal void Close()
+        private BinaryReader OpenInput() => new BinaryReader(new FileStream(_path,
+            FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536));
+
+        internal void CloseSession()
         {
             DiscardPlan();
             ClosePages();

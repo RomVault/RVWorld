@@ -47,11 +47,18 @@ namespace RomVaultCore.RvDB
                 token.ThrowIfCancellationRequested();
                 CheckSnapshot();
                 DiscardPlan();
-                // An old grid row can still paint before the UI processes Finish.
-                // Pin its reader to this file generation across the name swap.
-                _ = Input;
-                File.Replace(staging, _path, _path + "Backup");
-                next.Cache._path = _path;
+                pages?.CloseSource();
+                lock (_page)
+                {
+                    // Windows needs the previous backup to be closed. An old
+                    // grid row can still paint until the UI processes Finish.
+                    ClosePages();
+                    string backup = _path + "Backup";
+                    File.Replace(staging, _path, backup);
+                    next.Cache._path = _path;
+                    _path = backup;
+                    _retired = true;
+                }
                 next.Cache.AcceptTreeEdits();
                 DB.DirRoot = next;
                 DB.NormalizeToSortRoots();

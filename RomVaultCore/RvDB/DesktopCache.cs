@@ -59,18 +59,23 @@ namespace RomVaultCore.RvDB
                 if (_current != run)
                 {
                     _current = null;
-                    var reader = Input;
-                    if (reader.BaseStream.Position != run.Start) reader.BaseStream.Position = run.Start;
-                    for (int i = 0; i < run.Count; i++)
+                    // A final paint of the previous tree may read the backup.
+                    // Never retain its handle across a second Windows replace.
+                    using (var previous = _retired ? OpenInput() : null)
                     {
-                        int ordinal = run.First + i;
-                        var status = (RepStatus)(_results?[ordinal] ?? 0);
-                        if (status == RepStatus.Error)
-                            status = (RepStatus)_initial[ordinal / ChunkSize][ordinal % ChunkSize];
-                        _page[i] = new RvFile(reader, parent.Dats, parent, cachedStatus: status);
+                        var reader = previous ?? (_input ?? (_input = OpenInput()));
+                        if (reader.BaseStream.Position != run.Start) reader.BaseStream.Position = run.Start;
+                        for (int i = 0; i < run.Count; i++)
+                        {
+                            int ordinal = run.First + i;
+                            var status = (RepStatus)(_results?[ordinal] ?? 0);
+                            if (status == RepStatus.Error)
+                                status = (RepStatus)_initial[ordinal / ChunkSize][ordinal % ChunkSize];
+                            _page[i] = new RvFile(reader, parent.Dats, parent, cachedStatus: status);
+                        }
+                        if (reader.BaseStream.Position != run.End)
+                            throw new InvalidDataException("The cache changed. Reopen RomVault.");
                     }
-                    if (reader.BaseStream.Position != run.End)
-                        throw new InvalidDataException("The cache changed. Reopen RomVault.");
                     _current = run;
                 }
                 return _page[offset];

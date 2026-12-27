@@ -89,6 +89,8 @@ namespace RomVaultCore.RvDB
                 child.Write(writer);
             }
 
+            internal void CloseSource() => _reader.Dispose();
+
             public void Dispose()
             {
                 _reader.DeferChild = null;
