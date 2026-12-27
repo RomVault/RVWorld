@@ -58,7 +58,7 @@
         <ContentControl DockPanel.Dock="Top" Content="{Binding TopMenu}"/>
 
 
-        <Grid RowDefinitions="160,*" ColumnSpacing="6" RowSpacing="6">
+        <Grid IsEnabled="{Binding !Working}" RowDefinitions="160,*" ColumnSpacing="6" RowSpacing="6">
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="80"/>

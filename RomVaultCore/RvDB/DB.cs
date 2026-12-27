@@ -27,6 +27,7 @@ namespace RomVaultCore.RvDB
         public static long DivideProgress;
 
         public static RvFile DirRoot;
+        public static bool UsesFilePages => DesktopCache.Active != null;
 
         private static void OpenDefaultDB()
         {

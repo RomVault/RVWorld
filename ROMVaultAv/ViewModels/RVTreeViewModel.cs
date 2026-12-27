@@ -169,7 +169,7 @@ public partial class RVTreeViewModel : ViewModelBase
         if (wasCache)
             clicked.ToSortStatusSet(RvFile.ToSortDirType.ToSortCache);
 
-        DB.Write();
+        SaveTree();
         Refresh();
     }
 
@@ -186,7 +186,7 @@ public partial class RVTreeViewModel : ViewModelBase
 
         clicked.ToSortStatusSet(RvFile.ToSortDirType.ToSortCache);
 
-        DB.Write();
+        SaveTree();
         Refresh();
     }
 
@@ -211,7 +211,7 @@ public partial class RVTreeViewModel : ViewModelBase
 
         clicked.ToSortStatusSet(RvFile.ToSortDirType.ToSortFileOnly);
 
-        DB.Write();
+        SaveTree();
         Refresh();
     }
 
@@ -222,7 +222,7 @@ public partial class RVTreeViewModel : ViewModelBase
             return;
         node.dTree.ToSortStatusClear(RvFile.ToSortDirType.ToSortFileOnly);
         Setup(DB.DirRoot, true);
-        DB.Write();
+        SaveTree();
     }
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
@@ -241,7 +241,7 @@ public partial class RVTreeViewModel : ViewModelBase
 
             Setup(DB.DirRoot);
             Select(DB.DirRoot.Child(i - 1));
-            DB.Write();
+            SaveTree();
             return;
         }
     }
@@ -253,7 +253,7 @@ public partial class RVTreeViewModel : ViewModelBase
             return;
         DB.MoveToSortUp(node.dTree);
         Setup(DB.DirRoot, true);
-        DB.Write();
+        SaveTree();
     }
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
@@ -263,7 +263,7 @@ public partial class RVTreeViewModel : ViewModelBase
             return;
         DB.MoveToSortDown(node.dTree);
         Setup(DB.DirRoot, true);
-        DB.Write();
+        SaveTree();
     }
 
     /// <summary>Primary/cache/file-only ToSort directories must be ticked, so a locked one is ticked first.</summary>
@@ -271,6 +271,35 @@ public partial class RVTreeViewModel : ViewModelBase
     {
         if (dir.Tree.Checked == RvTreeRow.TreeSelect.Locked)
             dir.Tree.SetChecked(RvTreeRow.TreeSelect.Selected, true);
+    }
+
+    internal void SaveTree()
+    {
+        DB.Write();
+        Rebind();
+    }
+
+    // A validated replacement has fresh file offsets and fresh objects.
+    // Follow the selection by name, falling back to the deepest survivor.
+    internal void Rebind()
+    {
+        if (Children.Count > 0 && Children[0].dTree.Parent == DB.DirRoot) return;
+        var path = new System.Collections.Generic.Stack<string>();
+        for (var row = SelectedNode; row != null; row = row.Parent) path.Push(row.dTree.Name);
+        SelectedNode = null;
+        Setup(DB.DirRoot);
+        if (Children.Count == 0) return;
+        var selected = Children[0];
+        var rows = Children;
+        foreach (var name in path)
+        {
+            var match = System.Linq.Enumerable.FirstOrDefault(rows, row => row.dTree.Name == name);
+            if (match == null) break;
+            selected = match;
+            rows = match.Children;
+        }
+        SelectedNode = selected;
+        OnRowSelected(selected);
     }
 
     private Task ShowMessage(string text, string caption) =>

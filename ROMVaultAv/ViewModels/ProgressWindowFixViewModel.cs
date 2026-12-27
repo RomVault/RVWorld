@@ -159,6 +159,12 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
 
     private void UIProgressChanged(object e)
     {
+        if (e is bgwTextError error)
+        {
+            Line1 = error.Text + " Rescan affected directories before retrying an interrupted repair.";
+            return;
+        }
+
         if (e is bgwProgress bgwProg)
         {
             if (bgwProg.Progress >= 0 && bgwProg.Progress <= Progress1Max)
@@ -194,7 +200,7 @@ public partial class ProgressWindowFixViewModel : ViewModelBase
         _flushTimer?.Stop();
         FlushPendingRows();
 
-        if (!_closeOnExit)
+        if (!_closeOnExit || _thWrk?.CancellationPending == true)
         {
             ButtonText = "Close";
             ButtonEnabled = true;

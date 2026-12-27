@@ -288,6 +288,7 @@ public partial class ProgressWindowViewModel : ViewModelBase
 
     private void UIRunWorkerCompleted()
     {
+        Cancelled |= _thWrk?.CancellationPending == true;
         if (_errorOpen)
         {
             ButtonText = "Close";

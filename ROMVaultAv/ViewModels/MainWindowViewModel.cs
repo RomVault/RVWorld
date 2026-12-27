@@ -197,6 +197,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         store.read(e.Index);
+        RepairStatus.ReportStatusReset(true);
         Tree.RefreshTreeSettings();
     }
 
@@ -367,7 +368,7 @@ public partial class MainWindowViewModel : ViewModelBase
             GameGrid.Set(ts);
         }
 
-        DB.Write();
+        Tree.SaveTree();
     }
 
     private static Window? MainWindow =>
@@ -458,7 +459,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private static void StartUpCode(ThreadWorker thWrk)
     {
         RepairStatus.InitStatusCheck();
-        DB.Read(thWrk);
+        DB.ReadForDesktop(thWrk);
     }
 
     private void BgwProgressChanged(object e)
@@ -480,14 +481,17 @@ public partial class MainWindowViewModel : ViewModelBase
     private void Start()
     {
         Working = true;
-        _workingTimer.Start();
+        if (!DB.UsesFilePages) _workingTimer.Start();
     }
 
     private void Finish()
     {
         Working = false;
         _workingTimer.Stop();
+        Tree.Rebind();
         DatSetSelected(Tree.SelectedNode?.dTree);
+        if (Tree.SelectedNode is { } row)
+            OnGameGridSelected(this, GameGrid.SelectedGame?.gFile ?? row.dTree);
     }
 
     private void WorkingTimer_Tick(object? sender, EventArgs e)
@@ -554,6 +558,15 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void UpdateFinished()
     {
+        if (DB.UsesFilePages)
+        {
+            Tree.Rebind();
+            parents.Clear();
+            selected = null;
+            Finish();
+            return;
+        }
+
         // rebuild the tree
         Tree.Setup(DB.DirRoot);
 
