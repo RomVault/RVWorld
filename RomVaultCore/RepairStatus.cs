@@ -240,12 +240,12 @@ namespace RomVaultCore
                 return;
             }
 
-            RvFile tDir = tFile;
-
-            for (int i = 0; i < tDir.ChildCount; i++)
-            {
-                ReportStatusReset(tDir.Child(i));
-            }
+            // DesktopCache.ShowResults already reset the paged leaves in bulk.
+            // Walking Child(i) here would reread the entire cache on every click.
+            var children = tFile.ResidentChildren;
+            if (children == null) return;
+            for (int i = 0; i < children.Count; i++)
+                ReportStatusReset(children[i]);
         }
     }
 
