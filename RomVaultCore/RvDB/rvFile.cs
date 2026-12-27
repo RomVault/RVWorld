@@ -643,7 +643,9 @@ namespace RomVaultCore.RvDB
 
             if ((_dirDats?.Count ?? 0) > 0)
             {
-                parentDirDats = _dirDats;
+                // DAT updates can reorder the live list while deferred records
+                // still refer to the original indices. Share one copy per table.
+                parentDirDats = br is DesktopCache ? new List<RvDat>(_dirDats) : _dirDats;
             }
 
             count = (fFlags & FileFlags.HasChildren) > 0 ? br.ReadInt32() : 0;
