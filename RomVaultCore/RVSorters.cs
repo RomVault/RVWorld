@@ -96,7 +96,7 @@ namespace RomVaultCore
             return CompareName(var1.FileType, var1.Name, var2.FileType, var2.Name);
         }
 
-        private static int CompareName(FileType f1, string name1, FileType f2, string name2)
+        internal static int CompareName(FileType f1, string name1, FileType f2, string name2)
         {
             int res;
             if (f1 == FileType.FileZip || f2 == FileType.FileZip)

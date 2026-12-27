@@ -405,7 +405,9 @@ namespace RomVaultCore.RvDB
         public void Write(BinaryWriter bw)
         {
             int countDirDats = _dirDats?.Count ?? 0;
-            int countChild = _children?.Count ?? 0;
+            var pages = (bw as CacheBrowser.PageWriter)?.Pages;
+            int deferred = pages?.DeferredCount(this) ?? 0;
+            int countChild = (_children?.Count ?? 0) + deferred;
 
             FileFlags fFlags = 0;
 
@@ -475,11 +477,14 @@ namespace RomVaultCore.RvDB
             if (countChild > 0)
             {
                 bw.Write(countChild);
-                for (int i = 0; i < countChild; i++)
-                {
-                    bw.Write((byte)_children[i].FileType);
-                    _children[i].Write(bw);
-                }
+                if (deferred != 0)
+                    pages.WriteChildren(this, bw);
+                else
+                    for (int i = 0; i < countChild; i++)
+                    {
+                        bw.Write((byte)_children[i].FileType);
+                        _children[i].Write(bw);
+                    }
             }
 
             /************* RvFile ************/

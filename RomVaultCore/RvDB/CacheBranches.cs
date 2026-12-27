@@ -23,6 +23,7 @@ namespace RomVaultCore.RvDB
             private readonly Dictionary<long, long> _starts = new Dictionary<long, long>();
 
             internal readonly HashSet<long> ExplicitSelection = new HashSet<long>();
+            internal RepairPages Pages { get; set; }
             internal Func<RvFile, List<RvDat>, bool> DeferChild { get; set; }
             internal int ExpectedCount => _starts.Count;
             internal readonly SortedDictionary<long, RvFile> Branches = new SortedDictionary<long, RvFile>();

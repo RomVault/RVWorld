@@ -15,6 +15,7 @@ namespace RomVaultCore.RvDB
             {
                 internal RvFile Node;
                 internal List<RvDat> Dats;
+                internal int Removed;
                 internal readonly List<int> Items = new List<int>();
             }
 
@@ -23,7 +24,7 @@ namespace RomVaultCore.RvDB
                 internal Folder Folder;
                 internal long Offset, End;
                 internal int First, Count;
-                internal bool Inspect, Archive, Game;
+                internal bool Inspect, Archive, Game, Saved, Deleted;
             }
 
             private readonly Dictionary<RvFile, Folder> _folders = new Dictionary<RvFile, Folder>();

@@ -82,7 +82,7 @@ namespace RomVaultCore.RvDB
             Stream source = _reader.BaseStream;
             source.Position = 0;
             byte[] buffer = new byte[1048576];
-            using (var writer = new BinaryWriter(output, Encoding.UTF8, true))
+            using (var writer = new PageWriter(output, branches.Pages))
             {
                 foreach (var branch in branches.Branches)
                 {
