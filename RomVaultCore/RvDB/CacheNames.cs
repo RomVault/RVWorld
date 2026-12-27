@@ -3,6 +3,12 @@ using System.Threading;
 
 namespace RomVaultCore.RvDB
 {
+    internal sealed class CacheLoad
+    {
+        public readonly CacheNames Names = new CacheNames();
+        public readonly byte[] HashBuffer = new byte[3 * 256];
+    }
+
     // One bounded, direct-mapped table per read. Collisions evict a name,
     // never substitute a different spelling or change comparison rules.
     internal sealed class CacheNames

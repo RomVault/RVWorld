@@ -506,9 +506,9 @@ namespace RomVaultCore.RvDB
             bw.Write((uint)_fileStatus);
         }
 
-        public RvFile(BinaryReader br) : this(br, null, null, new CacheNames(), true) { }
+        public RvFile(BinaryReader br) : this(br, null, null, new CacheLoad(), true) { }
 
-        private RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, CacheNames names, bool baseDir = false)
+        private RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, CacheLoad load, bool baseDir = false)
         {
             if (parent == null) // this is the top of the tree so set to FileType.Dir
                 FileType = FileType.Dir;
@@ -527,7 +527,7 @@ namespace RomVaultCore.RvDB
 
             /************* RvFile ************/
 
-            _name = names.Store(br.ReadString());
+            _name = load.Names.Store(br.ReadString());
             FileName = br.ReadString();
             FileModTimeStamp = br.ReadInt64();
 
@@ -647,7 +647,7 @@ namespace RomVaultCore.RvDB
                 if (baseDir && i > 0)
                     _datStatus = DatStatus.InToSort;
 
-                RvFile tChild = new RvFile(br, parentDirDats, this, names);
+                RvFile tChild = new RvFile(br, parentDirDats, this, load);
                 _children?.Add(tChild);
             }
             if (baseDir)
@@ -656,7 +656,7 @@ namespace RomVaultCore.RvDB
             /************* RvFile ************/
 
             Size = (fFlags & FileFlags.Size) > 0 ? (ulong?)br.ReadUInt64() : null;
-            ReadHashes(br, fFlags);
+            ReadHashes(br, fFlags, load.HashBuffer);
 
             _headerFileType = (fFlags & FileFlags.HeaderFileType) > 0 ? (HeaderFileType)br.ReadByte() : HeaderFileType.Nothing;
             AltSize = (fFlags & FileFlags.AltSize) > 0 ? (ulong?)br.ReadUInt64() : null;
