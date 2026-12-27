@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -7,16 +8,29 @@ namespace RomVaultCore.RvDB
 {
     public sealed partial class CacheBrowser
     {
+        private object _previousGeneration;
+        private readonly Dictionary<long, CacheEntry> _saved = new Dictionary<long, CacheEntry>();
+
+        // Only roots rewritten in the immediately preceding save can be
+        // mapped to a new offset. Their descendants may have moved or gone.
+        public bool TryGetSavedDirectory(CacheEntry previous, out CacheEntry current)
+        {
+            current = default;
+            return previous.Generation != null && previous.Generation == _previousGeneration &&
+                _saved.TryGetValue(previous.Offset, out current);
+        }
+
         private CacheBrowser Commit(BranchReader branches, CancellationToken token, IProgress<string> progress)
         {
             CheckSnapshot();
             progress?.Report("Saving selected directories…");
+            var locations = new Dictionary<long, long>();
             string staging = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             using (var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1048576))
             {
                 try
                 {
-                    WriteSnapshot(branches, output, token);
+                    WriteSnapshot(branches, output, locations, token);
                     output.Flush(true);
                 }
                 catch
@@ -34,6 +48,15 @@ namespace RomVaultCore.RvDB
                 // Keep the new offsets instead of indexing again after publication.
                 progress?.Report("Checking the replacement cache…");
                 next = new CacheBrowser(staging, token);
+                next._previousGeneration = _generation;
+                foreach (var location in locations)
+                {
+                    next._reader.BaseStream.Position = location.Value;
+                    var entry = next.ReadEntry();
+                    if (entry.Type != FileType.Dir || entry.Name != branches.Branches[location.Key].Name)
+                        throw new InvalidDataException("A saved directory could not be reopened.");
+                    next._saved.Add(location.Key, entry);
+                }
                 token.ThrowIfCancellationRequested();
                 CheckSnapshot();
                 File.Replace(staging, _path, _path + "Backup");
@@ -49,7 +72,7 @@ namespace RomVaultCore.RvDB
             }
         }
 
-        private void WriteSnapshot(BranchReader branches, Stream output, CancellationToken token)
+        private void WriteSnapshot(BranchReader branches, Stream output, Dictionary<long, long> locations, CancellationToken token)
         {
             Stream source = _reader.BaseStream;
             source.Position = 0;
@@ -65,6 +88,7 @@ namespace RomVaultCore.RvDB
                         throw new InvalidDataException("A selected directory was removed during the operation.");
 
                     CopyUntil(source, output, branch.Key, buffer, token);
+                    locations.Add(branch.Key, output.Position);
                     writer.Write((byte)node.FileType);
                     node.Write(writer);
                     source.Position = _directories[branch.Key].End;

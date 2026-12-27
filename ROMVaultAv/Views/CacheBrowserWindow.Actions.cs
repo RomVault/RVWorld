@@ -110,7 +110,11 @@ public partial class CacheBrowserWindow
                 return;
             }
             _browser = next;
+            var previous = _selected.Values.ToArray();
             _selected.Clear();
+            foreach (var item in previous)
+                if (next.TryGetSavedDirectory(item.Entry, out var saved))
+                    _selected.Add(saved.Offset, (saved, item.Label));
             _parents.Clear();
             OperationStatus.Text = repair ? "Repairs saved. The previous cache was backed up."
                 : "Scan saved. The previous cache was backed up.";

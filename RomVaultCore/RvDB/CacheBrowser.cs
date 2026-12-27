@@ -164,21 +164,26 @@ namespace RomVaultCore.RvDB
             for (int i = 0; i < count; i++)
             {
                 cancellation.ThrowIfCancellationRequested();
-                CacheEntry child = CacheEntry.ReadHeader(_reader, false);
-                if (child.IsDirectory)
-                {
-                    DirectoryRange nested = _directories[child.Offset];
-                    _reader.BaseStream.Position = nested.Tail;
-                    AddCounts(ref child, nested);
-                }
-                child.ReadTail(_reader);
-                result[i] = child;
+                result[i] = ReadEntry();
             }
 
             long end = page < (range.MorePages?.Length ?? 0) ? range.MorePages[page] : range.Tail;
             if (_reader.BaseStream.Position != end)
                 throw new InvalidDataException("Cache changed during browsing.");
             return result;
+        }
+
+        private CacheEntry ReadEntry()
+        {
+            CacheEntry child = CacheEntry.ReadHeader(_reader, false);
+            if (child.IsDirectory)
+            {
+                DirectoryRange nested = _directories[child.Offset];
+                _reader.BaseStream.Position = nested.Tail;
+                AddCounts(ref child, nested);
+            }
+            child.ReadTail(_reader);
+            return child;
         }
 
         public void Dispose() => _reader.Dispose();
