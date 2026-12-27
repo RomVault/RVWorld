@@ -92,9 +92,6 @@ namespace RomVaultCore.RvDB
         public FileGroup FileGroup;
 
         public ulong? Size;
-        public byte[] CRC;
-        public byte[] SHA1;
-        public byte[] MD5;
         private FileStatus _fileStatus;
 
         public int ZipFileIndex = -1;
@@ -408,9 +405,14 @@ namespace RomVaultCore.RvDB
             /************* RvFile ************/
 
             if (Size != null) fFlags |= FileFlags.Size;
-            if (CRC != null) fFlags |= FileFlags.CRC;
-            if (SHA1 != null) fFlags |= FileFlags.SHA1;
-            if (MD5 != null) fFlags |= FileFlags.MD5;
+            if (_packedHashes != null)
+                fFlags |= AllHashes;
+            else
+            {
+                if (CRC != null) fFlags |= FileFlags.CRC;
+                if (SHA1 != null) fFlags |= FileFlags.SHA1;
+                if (MD5 != null) fFlags |= FileFlags.MD5;
+            }
 
             if (_headerFileType != HeaderFileType.Nothing) fFlags |= FileFlags.HeaderFileType;
             if (AltSize != null) fFlags |= FileFlags.AltSize;
@@ -475,9 +477,15 @@ namespace RomVaultCore.RvDB
             /************* RvFile ************/
 
             if (Size != null) bw.Write((ulong)Size);
-            if (CRC != null) bw.WriteByteArray(CRC);
-            if (SHA1 != null) bw.WriteByteArray(SHA1);
-            if (MD5 != null) bw.WriteByteArray(MD5);
+            byte[] packed = _packedHashes;
+            if (packed != null)
+                bw.Write(packed);
+            else
+            {
+                if (CRC != null) bw.WriteByteArray(CRC);
+                if (SHA1 != null) bw.WriteByteArray(SHA1);
+                if (MD5 != null) bw.WriteByteArray(MD5);
+            }
 
             if (_headerFileType != HeaderFileType.Nothing) bw.Write((byte)_headerFileType);
             if (AltSize != null) bw.Write((ulong)AltSize);
@@ -648,9 +656,7 @@ namespace RomVaultCore.RvDB
             /************* RvFile ************/
 
             Size = (fFlags & FileFlags.Size) > 0 ? (ulong?)br.ReadUInt64() : null;
-            CRC = (fFlags & FileFlags.CRC) > 0 ? br.ReadByteArray() : null;
-            SHA1 = (fFlags & FileFlags.SHA1) > 0 ? br.ReadByteArray() : null;
-            MD5 = (fFlags & FileFlags.MD5) > 0 ? br.ReadByteArray() : null;
+            ReadHashes(br, fFlags);
 
             _headerFileType = (fFlags & FileFlags.HeaderFileType) > 0 ? (HeaderFileType)br.ReadByte() : HeaderFileType.Nothing;
             AltSize = (fFlags & FileFlags.AltSize) > 0 ? (ulong?)br.ReadUInt64() : null;
