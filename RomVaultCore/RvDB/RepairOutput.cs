@@ -5,7 +5,7 @@ using System.Threading;
 
 namespace RomVaultCore.RvDB
 {
-    public sealed partial class CacheBrowser
+    internal sealed partial class DesktopCache
     {
         internal sealed class PageWriter : BinaryWriter
         {
@@ -14,6 +14,20 @@ namespace RomVaultCore.RvDB
             internal PageWriter(Stream stream, RepairPages pages) : base(stream, Encoding.UTF8, true)
             {
                 Pages = pages;
+            }
+        }
+
+        private static void CopyUntil(Stream source, Stream output, long end, byte[] buffer, CancellationToken token)
+        {
+            long remaining = end - source.Position;
+            if (remaining < 0) throw new InvalidDataException("Overlapping cache ranges.");
+            while (remaining > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                int read = source.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
+                if (read == 0) throw new EndOfStreamException();
+                output.Write(buffer, 0, read);
+                remaining -= read;
             }
         }
 

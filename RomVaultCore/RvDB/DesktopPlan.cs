@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Threading;
-using static RomVaultCore.RvDB.CacheBrowser;
 
 namespace RomVaultCore.RvDB
 {

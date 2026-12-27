@@ -57,7 +57,7 @@ namespace RomVaultCore.RvDB
 
         public static void Write()
         {
-            if (DirRoot is CacheBrowser.BranchRoot)
+            if (DirRoot is DesktopCache.BranchRoot)
                 return; // the paged session owns publication of the complete snapshot
 
             if (DesktopCache.Active is DesktopCache desktop)

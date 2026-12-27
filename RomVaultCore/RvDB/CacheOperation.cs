@@ -20,11 +20,9 @@ namespace RomVaultCore.RvDB
         private readonly RvFile _previous = DB.DirRoot;
         private readonly ThreadWorker _owner;
 
-        internal CacheOperation(CancellationToken token, IProgress<string> progress) : this(token, progress, null) { }
-
         internal CacheOperation(CancellationToken token, IProgress<string> progress, ThreadWorker owner)
         {
-            if ((_previous != null && (owner == null || !(_previous is CachedDirectory))) || DB.ThWrk != null || FileScanning.StartAt != null)
+            if (!(_previous is CachedDirectory) || DB.ThWrk != null || FileScanning.StartAt != null)
                 throw new InvalidOperationException("Another database is already active.");
 
             _owner = owner;
@@ -42,12 +40,12 @@ namespace RomVaultCore.RvDB
             Interlocked.CompareExchange(ref _error, message, null);
         }
 
-        internal void Load(CacheBrowser.BranchReader reader)
+        internal void Load(DesktopCache.BranchReader reader)
         {
-            _progress?.Report("Loading selected directories…");
+            _progress?.Report("Reading cache records…");
             DB.DivideProgress = Math.Max(1, reader.BaseStream.Length / 1000);
             DB.ThWrk = new ThreadWorker(null);
-            DB.DirRoot = new CacheBrowser.BranchRoot(reader);
+            DB.DirRoot = new DesktopCache.BranchRoot(reader);
             DB.ThWrk = null;
             if (reader.ReadUInt64() != DB.EndCacheMarker || reader.BaseStream.Position != reader.BaseStream.Length)
                 throw new InvalidDataException("Invalid end of cache.");

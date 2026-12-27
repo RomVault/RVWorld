@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace RomVaultCore.RvDB
 {
-    public sealed partial class CacheBrowser
+    internal sealed partial class DesktopCache
     {
         internal sealed partial class RepairPages
         {
@@ -82,7 +82,7 @@ namespace RomVaultCore.RvDB
                         }
                     }
                     CheckZeros(totals);
-                    foreach (var branch in _reader.Branches.Values) PlanDirectoryNames(branch);
+                    foreach (var branch in DB.DirRoot.Directories()) PlanDirectoryNames(branch);
                     return totals;
                 }
             }

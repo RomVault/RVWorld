@@ -68,7 +68,7 @@ namespace RomVaultCore.RvDB
         public void Write(BinaryWriter bw)
         {
             // The live tree must retain its old offsets until publication.
-            if (!(bw is CacheBrowser.PageWriter)) _filePointer = bw.BaseStream.Position;
+            if (!(bw is DesktopCache.PageWriter)) _filePointer = bw.BaseStream.Position;
             bw.Write(_pTreeExpanded);
             bw.Write((byte)_pChecked);
         }

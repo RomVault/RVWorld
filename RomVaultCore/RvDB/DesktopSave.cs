@@ -22,7 +22,7 @@ namespace RomVaultCore.RvDB
                 Publish(root, null, new ThreadWorker(null), CancellationToken.None);
         }
 
-        private void Publish(RvFile root, CacheBrowser.RepairPages pages, ThreadWorker worker, CancellationToken token)
+        private void Publish(RvFile root, DesktopCache.RepairPages pages, ThreadWorker worker, CancellationToken token)
         {
             string staging = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             CheckSnapshot();
@@ -31,7 +31,7 @@ namespace RomVaultCore.RvDB
                 worker.Report(new bgwText("Saving cache"));
                 using (var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1048576))
                 {
-                    using (var writer = new CacheBrowser.PageWriter(output, pages))
+                    using (var writer = new DesktopCache.PageWriter(output, pages))
                     {
                         writer.Write(DBVersion.Version);
                         root.Write(writer);

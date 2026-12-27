@@ -16,7 +16,7 @@ namespace RomVaultCore.FixFile.Utils
             if (dirDeleteCheck.FileType == FileType.Dir)
             {
                 // Deferred siblings are absent from this window's counters.
-                if (DB.DirRoot is CacheBrowser.BranchRoot root && root.Paged) return;
+                if (DB.DirRoot is DesktopCache.BranchRoot root && root.Paged) return;
 
                 if (dirDeleteCheck.GotStatus != GotStatus.Got)
                     return;

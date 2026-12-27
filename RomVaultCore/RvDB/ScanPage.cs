@@ -3,7 +3,7 @@ using System.IO;
 
 namespace RomVaultCore.RvDB
 {
-    public sealed partial class CacheBrowser
+    internal sealed partial class DesktopCache
     {
         internal sealed partial class RepairPages
         {

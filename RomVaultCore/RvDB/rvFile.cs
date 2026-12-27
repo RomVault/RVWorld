@@ -405,7 +405,7 @@ namespace RomVaultCore.RvDB
         public void Write(BinaryWriter bw)
         {
             int countDirDats = _dirDats?.Count ?? 0;
-            var pages = (bw as CacheBrowser.PageWriter)?.Pages;
+            var pages = (bw as DesktopCache.PageWriter)?.Pages;
             int deferred = pages?.DeferredCount(this) ?? 0;
             int countChild = ChildCount + deferred;
 
@@ -651,10 +651,7 @@ namespace RomVaultCore.RvDB
             count = (fFlags & FileFlags.HasChildren) > 0 ? br.ReadInt32() : 0;
             _children?.Clear();
 
-            // Sparse ancestors seek directly to selected children. The final
-            // offset resumes decoding at the parent's own trailing fields.
-            long[] offsets = (br as CacheBrowser.BranchReader)?.Children(this, fFlags);
-            if (offsets != null) count = offsets.Length - 1;
+            (br as DesktopCache.BranchReader)?.Validate(fFlags);
 
             // 2024/08/03 - any item in ToSort should have a datStatus of InToSort
             // So force all root ToSort items to be InToSort, and then all there child items will now 
@@ -662,11 +659,10 @@ namespace RomVaultCore.RvDB
 
             for (int i = 0; i < count; i++)
             {
-                if (offsets != null) br.BaseStream.Position = offsets[i];
                 if (baseDir && i > 0)
                     _datStatus = DatStatus.InToSort;
 
-                if (offsets == null && FileType == FileType.Dir && br is CacheBrowser.BranchReader sparse &&
+                if (FileType == FileType.Dir && br is DesktopCache.BranchReader sparse &&
                     sparse.DeferChild?.Invoke(this, parentDirDats) == true)
                     continue;
 
@@ -675,7 +671,6 @@ namespace RomVaultCore.RvDB
                     : new RvFile(br, parentDirDats, this);
                 if (tChild != null) _children?.Add(tChild);
             }
-            if (offsets != null) br.BaseStream.Position = offsets[count];
             if (baseDir)
                 _datStatus = DatStatus.InDatCollect;
 

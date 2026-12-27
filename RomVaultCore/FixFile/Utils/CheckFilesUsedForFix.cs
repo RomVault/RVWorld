@@ -33,7 +33,7 @@ namespace RomVaultCore.FixFile.Utils
                         break;
                     }
                 }
-                if (foundCanBeFixed || CacheBrowser.RepairPages.StillNeeded(fixRom))
+                if (foundCanBeFixed || DesktopCache.RepairPages.StillNeeded(fixRom))
                     continue;
 
                 // now set the fixRom to delete, as this fixRom has now been moved to its correct location.

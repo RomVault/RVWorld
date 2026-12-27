@@ -141,7 +141,7 @@ namespace RomVaultCore.RvDB
 
         public void MarkAsMissing()
         {
-            var page = CacheBrowser.RepairPages.BeginScan(this);
+            var page = DesktopCache.RepairPages.BeginScan(this);
             for (int i = 0; ; i++)
             {
                 page?.Advance(ref i);
