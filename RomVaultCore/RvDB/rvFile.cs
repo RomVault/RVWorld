@@ -96,19 +96,10 @@ namespace RomVaultCore.RvDB
         public byte[] CRC;
         public byte[] SHA1;
         public byte[] MD5;
-        public ulong? AltSize;
-        public byte[] AltCRC;
-        public byte[] AltSHA1;
-        public byte[] AltMD5;
-
-        public string Merge;
-        public string Status;
         private FileStatus _fileStatus;
 
         public int ZipFileIndex = -1;
         public ulong? ZipFileHeaderPosition;
-
-        public uint? CHDVersion;
 
         /*************************************************/
 
