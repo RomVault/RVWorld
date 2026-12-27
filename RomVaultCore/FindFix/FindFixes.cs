@@ -45,6 +45,12 @@ namespace RomVaultCore.FindFix
 
                 if (checkCancel()) return;
 
+                if (Settings.rvSettings.FindFixIndexMiB > 0)
+                {
+                    ScanWithDiskIndex(thWrk, Settings.rvSettings.FindFixIndexMiB);
+                    return;
+                }
+
                 _thWrk.Report(new bgwText("Getting Selected Files"));
                 _thWrk.Report(_progressCounter++);
 
@@ -132,18 +138,7 @@ namespace RomVaultCore.FindFix
                 _thWrk.Report(_progressCounter++);
                 FindFixesListCheck.GroupListCheck(fileGroupsCRCSorted);
 
-                RepairStatus.SetReportStatusAsSet();
-
-                ClearPartial.checkGroups.Clear();
-                ClearPartial.CheckRemovePartial(DB.DirRoot.Child(0));
-                ClearPartial.checkAllGroups();
-
-                //remove zero byte files from ToSort Fixes.
-                ToSortZeroByteFilesDontFix.Clear(fileGroupsCRCSorted[0]);
-
-                _thWrk.Report(new bgwText("Complete (Unique Files " + totalAfterMerge + ")"));
-                _thWrk.Finished = true;
-                _thWrk = null;
+                Finish(fileGroupsCRCSorted[0], totalAfterMerge);
             }
             catch (Exception exc)
             {
@@ -155,6 +150,51 @@ namespace RomVaultCore.FindFix
                 if (_thWrk != null) _thWrk.Finished = true;
                 _thWrk = null;
             }
+        }
+
+        private static void ScanWithDiskIndex(ThreadWorker worker, int megabytes)
+        {
+            ClearPartial.checkGroups.Clear();
+            try
+            {
+                FileGroup zero;
+                int count;
+                using (var index = new DiskHashIndex(megabytes))
+                {
+                    var scan = new DiskFindFixes(worker, index);
+                    scan.Run();
+                    zero = scan.ZeroGroup;
+                    count = scan.Count;
+                }
+                if (!checkCancel())
+                    Finish(zero, count);
+            }
+            catch (OperationCanceledException) when (worker.CancellationPending)
+            {
+                checkCancel();
+            }
+            catch (Exception ex)
+            {
+                // A failed temporary index must never leave a partial repair plan.
+                ClearPartial.checkGroups.Clear();
+                RepairStatus.ReportStatusReset();
+                worker.Report(new bgwTextError("Find Fixes stopped: " + ex.Message));
+                worker.Finished = true;
+                _thWrk = null;
+            }
+        }
+
+        private static void Finish(FileGroup zero, int count)
+        {
+            RepairStatus.SetReportStatusAsSet();
+            ClearPartial.checkGroups.Clear();
+            ClearPartial.CheckRemovePartial(DB.DirRoot.Child(0));
+            ClearPartial.checkAllGroups();
+            ToSortZeroByteFilesDontFix.Clear(zero);
+
+            _thWrk.Report(new bgwText("Complete (Unique Files " + count + ")"));
+            _thWrk.Finished = true;
+            _thWrk = null;
         }
 
         public static void GetSelectedFiles(RvFile val, bool selected, List<RvFile> gotFiles, List<RvFile> missingFiles)

@@ -45,6 +45,9 @@ public partial class SettingsViewModel : ViewModelBase
     public partial string IgnoreFiles { get; set; } = "";
 
     [ObservableProperty]
+    public partial decimal? FindFixIndexMiB { get; set; }
+
+    [ObservableProperty]
     public partial bool DoubleCheckDelete { get; set; }
 
     [ObservableProperty]
@@ -123,6 +126,7 @@ public partial class SettingsViewModel : ViewModelBase
         DatRoot = s.DatRoot ?? "";
         FixLevelIndex = (int)s.FixLevel;
         IgnoreFiles = string.Concat((s.IgnoreFiles ?? new List<string>()).Select(f => f + Environment.NewLine));
+        FindFixIndexMiB = Math.Clamp(s.FindFixIndexMiB, 0, 512);
         DoubleCheckDelete = s.DoubleCheckDelete;
         CacheSaveTimerEnabled = s.CacheSaveTimerEnabled;
         CacheSaveTimePeriod = Math.Clamp(s.CacheSaveTimePeriod, 5, 60);
@@ -205,6 +209,7 @@ public partial class SettingsViewModel : ViewModelBase
         s.SetRegExRules();
 
         s.DetailedFixReporting = DetailedFixReporting;
+        s.FindFixIndexMiB = (int)(FindFixIndexMiB ?? 0);
         s.DoubleCheckDelete = DoubleCheckDelete;
         s.DebugLogsEnabled = DebugLogsEnabled;
         s.CacheSaveTimerEnabled = CacheSaveTimerEnabled;

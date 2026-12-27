@@ -139,6 +139,12 @@ namespace RomVaultCmd
             {
                 _thWrk = new ThreadWorker(FindFixes.ScanFiles) { wReport = BgwProgressChanged };
                 _thWrk.Start();
+                if (!RepairStatus.IsRepairStatusSet)
+                {
+                    Console.Error.WriteLine("Find Fixes did not complete. Skipping repairs.");
+                    Environment.ExitCode = 1;
+                    return;
+                }
                 Console.WriteLine("");
                 Console.WriteLine("");
             }
@@ -170,6 +176,11 @@ namespace RomVaultCmd
                 return;
             }
 
+            if (e is bgwTextError error)
+            {
+                Console.Error.WriteLine(error.Text);
+                return;
+            }
             if (e is bgwText bgwT)
             {
                 Console.WriteLine($"{bgwT.Text}");

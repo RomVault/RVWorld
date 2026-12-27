@@ -44,7 +44,7 @@
 
         <!-- Core Settings -->
         <Border Classes="group">
-            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
                 <TextBlock Grid.ColumnSpan="3" Classes="groupHeader" Text="Core Settings:"/>
 
                 <TextBlock Grid.Row="1" Classes="label" Text="DATRoot:"/>
@@ -70,6 +70,13 @@
                     <NumericUpDown Minimum="5" Maximum="60" Increment="5" FormatString="0" Width="120" VerticalAlignment="Center"
                                    Value="{Binding CacheSaveTimePeriod}"/>
                     <TextBlock Text="Minutes" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Grid.Row="7" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="8"
+                            ToolTip.Tip="Store Find Fixes lookups in a temporary file. This limits RAM for hash buckets only. Use 0 for the standard in-memory search.">
+                    <TextBlock Text="Find Fixes disk index" VerticalAlignment="Center"/>
+                    <NumericUpDown Minimum="0" Maximum="512" Increment="16" FormatString="0" Width="120"
+                                   Value="{Binding FindFixIndexMiB}"/>
+                    <TextBlock Text="MiB for buckets (0 = off)" VerticalAlignment="Center"/>
                 </StackPanel>
             </Grid>
         </Border>

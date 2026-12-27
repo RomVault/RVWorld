@@ -76,6 +76,8 @@ namespace RomVaultCore
 
         public DatVaultSettings DatVault;
 
+        // Zero retains the in-memory Find Fixes implementation.
+        public int FindFixIndexMiB;
         public bool DoubleCheckDelete = true;
         public bool DebugLogsEnabled;
         public bool DetailedFixReporting = true;
