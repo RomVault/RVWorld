@@ -815,6 +815,13 @@ namespace RomVaultCore.RvDB
             return _children[index];
         }
 
+        // The binary constructor already propagated the child's status.
+        internal void AttachReadChild(RvFile child)
+        {
+            ChildNameSearch(child, out int index);
+            _children.Insert(index, child);
+        }
+
         public int ChildAdd(RvFile child)
         {
             ChildNameSearch(child, out int index);

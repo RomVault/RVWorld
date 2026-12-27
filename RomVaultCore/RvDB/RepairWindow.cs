@@ -1,0 +1,106 @@
+using RomVaultCore.FindFix;
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace RomVaultCore.RvDB
+{
+    public sealed partial class CacheBrowser
+    {
+        internal sealed partial class RepairPages
+        {
+            private readonly Dictionary<int, RvFile> _open = new Dictionary<int, RvFile>();
+            private readonly Dictionary<RvFile, int> _ordinals = new Dictionary<RvFile, int>();
+            private readonly Dictionary<int, int[]> _remaining = new Dictionary<int, int[]>();
+
+            private RvFile Open(int id)
+            {
+                if (_open.TryGetValue(id, out RvFile node)) return node;
+                Item item = _items[id];
+                if (item.Deleted) return null;
+                _token.ThrowIfCancellationRequested();
+                BinaryReader input = item.Saved ? _saved : _reader;
+                input.BaseStream.Position = item.Offset;
+                node = new RvFile(input, item.Folder.Dats, item.Folder.Node);
+                if (input.BaseStream.Position != item.End)
+                    throw new InvalidDataException("A deferred record changed during repair.");
+
+                item.Folder.Node.AttachReadChild(node);
+                _open.Add(id, node);
+                _remaining.TryGetValue(id, out var map);
+                int count = item.Archive ? node.ChildCount : 1;
+                for (int i = 0; i < count; i++)
+                {
+                    int ordinal = map == null ? item.First + i : map[i];
+                    RvFile file = item.Archive ? node.Child(i) : node;
+                    _ordinals.Add(file, ordinal);
+                    if (_status[ordinal] != 0) file.RepStatus = (RepStatus)_status[ordinal];
+                }
+                return node;
+            }
+
+            private RvFile Resolve(int ordinal)
+            {
+                int low = 0, high = _items.Count;
+                while (low < high)
+                {
+                    int id = low + (high - low) / 2;
+                    Item item = _items[id];
+                    if (ordinal < item.First) high = id;
+                    else if (ordinal >= item.First + item.Count) low = id + 1;
+                    else
+                    {
+                        RvFile node = Open(id);
+                        if (node == null || !item.Archive) return node;
+                        int index = _remaining.TryGetValue(id, out var map)
+                            ? Array.BinarySearch(map, ordinal) : ordinal - item.First;
+                        return index < 0 ? null : node.Child(index);
+                    }
+                }
+                throw new InvalidDataException("Invalid repair reference.");
+            }
+
+            // Only expand a family for a file that actually needs a match.
+            // A correct archive member does not pull in its other copies.
+            private void PrepareFile(RvFile file)
+            {
+                if (file.FileGroup != null || !_ordinals.TryGetValue(file, out int index)) return;
+                if (_next[index] == 0) return;
+                if (file.Size == 0 && DBHelper.IsZeroLengthFile(file))
+                {
+                    new FileGroup(RvFile.MakeFileZero()).MergeFileIntoGroup(file);
+                    return;
+                }
+                if (file.RepStatus == RepStatus.Correct || file.RepStatus == RepStatus.InToSort)
+                {
+                    _ = new FileGroup(file);
+                    return;
+                }
+
+                while (_next[index] > 0) index = _next[index] - 1;
+                index = ~_next[index];
+                FileGroup group = null;
+                while (true)
+                {
+                    RvFile match = Resolve(index);
+                    if (match != null && match.RepStatus != RepStatus.Deleted)
+                    {
+                        if (group == null) group = new FileGroup(match);
+                        else if (group.FindExactMatch(match)) group.MergeFileIntoGroup(match);
+                        else if (FileGroup.FindAltExactMatch(group, match)) group.MergeAltFileIntoGroup(match);
+                        else throw new IOException("A repair source changed. Rescan before retrying.");
+                    }
+                    if (_next[index] < 0) break;
+                    index = _next[index] - 1;
+                }
+            }
+
+            private void Prepare(RvFile node)
+            {
+                if (node.IsFile) PrepareFile(node);
+                else
+                    for (int i = 0; i < node.ChildCount; i++) PrepareFile(node.Child(i));
+            }
+        }
+    }
+}
