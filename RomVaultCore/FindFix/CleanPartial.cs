@@ -152,7 +152,7 @@ namespace RomVaultCore.FindFix
             Parallel.ForEach(checkGroups, fg => RecheckFileGroup(fg.Value));
         }
 
-        private static void RecheckFileGroup(FileGroup fGroup)
+        internal static void RecheckFileGroup(FileGroup fGroup)
         {
             foreach (RvFile f in fGroup.Files)
             {

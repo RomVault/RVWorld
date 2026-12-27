@@ -61,6 +61,19 @@ namespace RomVaultCore.RvDB
                         progress?.Report($"Finding fixes… {i + 1:N0} of {count:N0}");
                         Match(buckets, i, totals);
                     }
+                    if (Settings.rvSettings.DatRules.Any(rule => rule.CompleteOnly))
+                        CheckSets(DB.DirRoot.Child(0));
+                    if (_incomplete.Count != 0)
+                    {
+                        totals = new ReportStatus();
+                        for (int i = 0; i < count; i++)
+                        {
+                            _token.ThrowIfCancellationRequested();
+                            progress?.Report($"Checking incomplete sets… {i + 1:N0} of {count:N0}");
+                            Match(buckets, i, totals);
+                        }
+                    }
+                    CheckZeros(totals);
                     return totals;
                 }
             }
@@ -91,6 +104,7 @@ namespace RomVaultCore.RvDB
                 var groups = RepairPartition.Match(got, missing);
                 foreach (var group in groups)
                 {
+                    if (_incomplete.Count != 0) Recheck(group);
                     // Link in matching order. A negative last link encodes
                     // the head so any member can reconstruct its own family.
                     Member first = null, previous = null;
@@ -105,6 +119,12 @@ namespace RomVaultCore.RvDB
                 }
                 foreach (Member member in got.Concat(missing))
                 {
+                    if (_incomplete.Count == 0 && member.IsInToSort && member.Size == 0 && _items[member.Id].Archive)
+                    {
+                        if (!_zeroEntries.TryGetValue(member.Id, out var zeros))
+                            _zeroEntries[member.Id] = zeros = new List<int>();
+                        zeros.Add(member.Ordinal);
+                    }
                     _status[member.Ordinal] = (byte)member.RepStatus;
                     totals.RepStatusAddRemove(member.RepStatus, 1, member.MIAStatus);
                     member.Parent.DetachStatus(member);
