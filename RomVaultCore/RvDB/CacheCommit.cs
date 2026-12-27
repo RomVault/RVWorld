@@ -1,0 +1,90 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Threading;
+
+namespace RomVaultCore.RvDB
+{
+    public sealed partial class CacheBrowser
+    {
+        private CacheBrowser Commit(BranchReader branches, CancellationToken token, IProgress<string> progress)
+        {
+            CheckSnapshot();
+            progress?.Report("Saving selected directories…");
+            string staging = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            using (var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1048576))
+            {
+                try
+                {
+                    WriteSnapshot(branches, output, token);
+                    output.Flush(true);
+                }
+                catch
+                {
+                    output.Dispose();
+                    File.Delete(staging);
+                    throw;
+                }
+            }
+
+            CacheBrowser next = null;
+            try
+            {
+                // Validate every record, the end marker and the exact length.
+                // Keep the new offsets instead of indexing again after publication.
+                progress?.Report("Checking the replacement cache…");
+                next = new CacheBrowser(staging, token);
+                token.ThrowIfCancellationRequested();
+                CheckSnapshot();
+                File.Replace(staging, _path, _path + "Backup");
+                next._path = _path;
+                Dispose();
+                return next;
+            }
+            catch
+            {
+                next?.Dispose();
+                File.Delete(staging);
+                throw;
+            }
+        }
+
+        private void WriteSnapshot(BranchReader branches, Stream output, CancellationToken token)
+        {
+            Stream source = _reader.BaseStream;
+            source.Position = 0;
+            byte[] buffer = new byte[1048576];
+            using (var writer = new BinaryWriter(output, Encoding.UTF8, true))
+            {
+                foreach (var branch in branches.Branches)
+                {
+                    // The enclosing child count and inherited DAT table stay
+                    // in the original byte stream. Replace exactly one record.
+                    RvFile node = branch.Value;
+                    if (node.Parent == null || node.FileType != FileType.Dir)
+                        throw new InvalidDataException("A selected directory was removed during the operation.");
+
+                    CopyUntil(source, output, branch.Key, buffer, token);
+                    writer.Write((byte)node.FileType);
+                    node.Write(writer);
+                    source.Position = _directories[branch.Key].End;
+                }
+                CopyUntil(source, output, _length, buffer, token);
+            }
+        }
+
+        private static void CopyUntil(Stream source, Stream output, long end, byte[] buffer, CancellationToken token)
+        {
+            long remaining = end - source.Position;
+            if (remaining < 0) throw new InvalidDataException("Overlapping cache ranges.");
+            while (remaining > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                int read = source.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
+                if (read == 0) throw new EndOfStreamException();
+                output.Write(buffer, 0, read);
+                remaining -= read;
+            }
+        }
+    }
+}

@@ -12,7 +12,7 @@ namespace RomVaultCore.RvDB
         public const int PageSize = 1024;
         private readonly BinaryReader _reader;
         private readonly Dictionary<long, DirectoryRange> _directories = new Dictionary<long, DirectoryRange>();
-        private readonly string _path;
+        private string _path;
         private readonly DateTime _modified;
         private readonly long _length;
         private readonly object _generation = new object();
