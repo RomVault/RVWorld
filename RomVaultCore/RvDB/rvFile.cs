@@ -90,7 +90,31 @@ namespace RomVaultCore.RvDB
         }
 
         /******************* RvFile **********************/
-        public FileGroup FileGroup;
+        // A selected singleton still needs a group if a later archive repair
+        // copies it, or Complete Only revisits it. Defer that allocation.
+        private static readonly object SingleFile = new object();
+        private volatile object _fileGroup;
+
+        internal void MarkSingleton() => _fileGroup = SingleFile;
+        internal bool IsSingleton => _fileGroup == SingleFile;
+
+        public FileGroup FileGroup
+        {
+            get
+            {
+                object group = _fileGroup;
+                if (group != SingleFile)
+                    return (FileGroup)group;
+
+                lock (this)
+                {
+                    if (IsSingleton)
+                        return new FileGroup(this);
+                    return (FileGroup)_fileGroup;
+                }
+            }
+            set => _fileGroup = value;
+        }
 
         public ulong? Size;
         public byte[] CRC;
