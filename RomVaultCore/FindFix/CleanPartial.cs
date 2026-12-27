@@ -10,9 +10,8 @@ namespace RomVaultCore.FindFix
         public static void ResetCorrupt(RvFile basePath)
         {
 
-            for (int i = 0; i < basePath.ChildCount; i++)
+            foreach (RvFile child in basePath.Directories())
             {
-                RvFile child = basePath.Child(i);
                 if (child.Game != null)
                 {
                     if (child.FileType == FileType.Zip && child.GotStatus == GotStatus.Corrupt)

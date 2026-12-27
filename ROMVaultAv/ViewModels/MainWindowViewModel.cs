@@ -447,6 +447,13 @@ public partial class MainWindowViewModel : ViewModelBase
     private void ResetCorrupt(RvFile dir)
     {
         ClearPartial.ResetCorrupt(dir);
+        if (DB.UsesFilePages)
+        {
+            // The next scan reads archive timestamps from the saved cache.
+            RepairStatus.ReportStatusReset();
+            Tree.SaveTree();
+            return;
+        }
 
         RVTreeRowViewModel? selected = Tree.SelectedNode;
         if (selected is not null)
