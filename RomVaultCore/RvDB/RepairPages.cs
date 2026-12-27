@@ -16,7 +16,9 @@ namespace RomVaultCore.RvDB
                 internal RvFile Node;
                 internal List<RvDat> Dats;
                 internal int Removed;
-                internal readonly List<int> Items = new List<int>();
+                internal string LastName;
+                internal FileType LastType;
+                internal List<int> Items = new List<int>();
             }
 
             private struct Item
@@ -24,7 +26,7 @@ namespace RomVaultCore.RvDB
                 internal Folder Folder;
                 internal long Offset, End;
                 internal int First, Count;
-                internal bool Inspect, Archive, Game, Saved, Deleted;
+                internal bool Inspect, Archive, Game, Saved, Deleted, SameName;
             }
 
             private readonly Dictionary<RvFile, Folder> _folders = new Dictionary<RvFile, Folder>();
@@ -68,10 +70,14 @@ namespace RomVaultCore.RvDB
                 {
                     Folder = folder, Offset = start, End = stream.Position,
                     First = _files, Count = count, Archive = record.IsDirectory,
+                    SameName = folder.LastName != null &&
+                        RVSorters.CompareName(folder.LastType, folder.LastName, type, record.Name) == 0,
                     Game = (record.FlagsRead & RvFile.FileFlags.HasGame) != 0,
                     Inspect = record.Got == GotStatus.Corrupt || !string.IsNullOrEmpty(record.FileName) ||
                         (record.Got == GotStatus.Got && record.Dat == DatStatus.InDatCollect && record.Repack)
                 });
+                folder.LastName = record.Name;
+                folder.LastType = type;
                 _files = checked(_files + count);
                 return true;
             }

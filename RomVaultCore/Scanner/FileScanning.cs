@@ -202,8 +202,10 @@ namespace RomVaultCore.Scanner
             List<ScannedFile> files = new List<ScannedFile>();
 
 
+            var page = CacheBrowser.RepairPages.BeginScan(dbDir);
             while (true)
             {
+                page?.Advance(ref dbIndex);
                 RvFile dbChild = null;
                 ScannedFile fileChild = null;
                 int res = 0;

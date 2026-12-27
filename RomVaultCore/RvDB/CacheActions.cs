@@ -48,10 +48,11 @@ namespace RomVaultCore.RvDB
                     FileShare.None, 4096, FileOptions.DeleteOnClose))
                 using (var operation = new CacheOperation(token, progress))
                 using (var reader = new BranchReader(this, directories, repair, token))
-                using (var pages = repair ? new RepairPages(reader, token) : null)
+                using (var pages = new RepairPages(reader, token))
                 {
                     reader.Pages = pages;
                     operation.Load(reader);
+                    reader.DeferChild = null;
                     if (reader.Branches.Count != reader.ExpectedCount || DB.DirRoot.ChildCount == 0 ||
                         DB.DirRoot.Child(0).Name != "RomVault" || !string.IsNullOrEmpty(DB.DirRoot.Name))
                         throw new InvalidDataException("Expected a complete selection under the RomVault root.");
@@ -97,6 +98,7 @@ namespace RomVaultCore.RvDB
                     else
                     {
                         progress?.Report("Scanning directories…");
+                        pages.OpenOutput(_path);
                         FileScanning.EScanLevel = level;
                         operation.Run(FileScanning.ScanFiles);
                     }

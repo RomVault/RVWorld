@@ -819,6 +819,7 @@ namespace RomVaultCore.RvDB
         internal void AttachReadChild(RvFile child)
         {
             ChildNameSearch(child, out int index);
+            while (index < _children.Count && RVSorters.CompareName(child, _children[index]) == 0) index++;
             _children.Insert(index, child);
         }
 
