@@ -25,6 +25,7 @@ public partial class CacheBrowserWindow : Window
     public CacheBrowserWindow()
     {
         InitializeComponent();
+        SetupActions();
         Up.Click += (_, _) => Navigate(_parents.Pop());
         Previous.Click += (_, _) => Navigate((_folder, _page - 1));
         Next.Click += (_, _) => Navigate((_folder, _page + 1));
@@ -110,7 +111,7 @@ public partial class CacheBrowserWindow : Window
         if (_browser == null || _busy) return;
 
         _busy = true;
-        Navigation.IsEnabled = Entries.IsEnabled = false;
+        Actions.IsEnabled = Navigation.IsEnabled = Entries.IsEnabled = false;
         try
         {
             var rows = await Task.Run(() => _browser.ReadPage(target.Folder, target.Page, _stop.Token));
@@ -131,6 +132,7 @@ public partial class CacheBrowserWindow : Window
                 Entries.ScrollIntoView(rows[0], Entries.Columns[0]);
             }
             ShowDetails();
+            ShowSelection();
         }
         catch (Exception ex)
         {
@@ -147,6 +149,7 @@ public partial class CacheBrowserWindow : Window
     private void ShowDetails()
     {
         CacheEntry row = Entries.SelectedItem is CacheEntry entry ? entry : _folder;
+        UpdateToggle();
         OpenEntry.IsEnabled = Entries.SelectedItem != null && row.IsDirectory;
         Details.Text = row.IsDirectory
             ? $"{row.Children:N0} entries  •  {row.Files:N0} files  •  {row.Present:N0} present  •  {row.Missing:N0} missing from DAT sets"

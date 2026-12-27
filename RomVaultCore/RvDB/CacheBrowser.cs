@@ -143,6 +143,7 @@ namespace RomVaultCore.RvDB
         private void AddCounts(ref CacheEntry entry, DirectoryRange range)
         {
             entry.Generation = _generation;
+            entry.End = range.End;
             entry.Files = range.Files;
             entry.Present = range.Present;
             entry.Missing = range.Missing;

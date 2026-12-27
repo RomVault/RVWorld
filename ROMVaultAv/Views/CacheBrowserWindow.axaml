@@ -1,9 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="RomVaultAv.Views.CacheBrowserWindow"
-        Title="RomVault • Read-only cache browser" Icon="/Assets/chip.ico"
-        Width="1120" Height="700" MinWidth="720" MinHeight="360">
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="8">
+        Title="RomVault • Paged cache" Icon="/Assets/chip.ico"
+        Width="1120" Height="700" MinWidth="720" MinHeight="460">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="12" RowSpacing="8">
         <TextBlock x:Name="Location" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
         <StackPanel Grid.Row="1" x:Name="Navigation" Orientation="Horizontal" Spacing="8" IsEnabled="False">
             <Button x:Name="Up" Content="Up"/>
@@ -11,6 +11,7 @@
             <Button x:Name="Previous" Content="Previous"/>
             <TextBlock x:Name="PageNumber" VerticalAlignment="Center"/>
             <Button x:Name="Next" Content="Next"/>
+            <Button x:Name="ToggleFolder" Content="Add folder" IsEnabled="False"/>
         </StackPanel>
         <DataGrid Grid.Row="2" x:Name="Entries" x:CompileBindings="False" IsReadOnly="True"
                   SelectionMode="Single" AutoGenerateColumns="False" CanUserResizeColumns="True"
@@ -26,5 +27,21 @@
             </DataGrid.Columns>
         </DataGrid>
         <SelectableTextBlock Grid.Row="3" x:Name="Details" TextWrapping="Wrap" MinHeight="40"/>
+        <ScrollViewer Grid.Row="4" MaxHeight="76">
+            <SelectableTextBlock x:Name="SelectionInfo" TextWrapping="Wrap"/>
+        </ScrollViewer>
+        <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8">
+            <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="8" IsEnabled="False">
+                <Button x:Name="ClearSelection" Content="Clear selection"/>
+                <ComboBox x:Name="ScanLevel" SelectedIndex="1">
+                    <ComboBoxItem>Level 1</ComboBoxItem>
+                    <ComboBoxItem>Level 2</ComboBoxItem>
+                    <ComboBoxItem>Level 3</ComboBoxItem>
+                </ComboBox>
+                <Button x:Name="Scan" Content="Scan selected"/>
+            </StackPanel>
+            <Button x:Name="CancelAction" Content="Cancel" IsEnabled="False"/>
+        </StackPanel>
+        <SelectableTextBlock Grid.Row="6" x:Name="OperationStatus" TextWrapping="Wrap" MaxHeight="72"/>
     </Grid>
 </Window>

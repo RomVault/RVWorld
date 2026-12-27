@@ -10,7 +10,10 @@ namespace RomVaultCore.RvDB
     {
         private Flags _flags;
         internal object Generation;
-        internal long Offset;
+        public long Offset { get; private set; }
+        internal long End;
+        public bool Contains(CacheEntry entry) => Generation == entry.Generation &&
+            Offset <= entry.Offset && entry.Offset < End;
         internal RvFile.ToSortDirType ToSort;
         internal RvFile.ToSortDirType LegacyToSort;
         public string Name { get; private set; }

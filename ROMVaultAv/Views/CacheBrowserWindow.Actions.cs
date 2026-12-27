@@ -1,0 +1,113 @@
+using RomVaultCore;
+using RomVaultCore.RvDB;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace RomVaultAv.Views;
+
+public partial class CacheBrowserWindow
+{
+    private readonly Dictionary<long, (CacheEntry Entry, string Label)> _selected = new();
+    private CancellationTokenSource? _action;
+
+    private void SetupActions()
+    {
+        ToggleFolder.Click += (_, _) =>
+        {
+            if (Entries.SelectedItem is not CacheEntry row) return;
+            if (!_selected.Remove(row.Offset))
+            {
+                foreach (var item in _selected.Values.Where(item => row.Contains(item.Entry)).ToArray())
+                    _selected.Remove(item.Entry.Offset);
+                _selected.Add(row.Offset, (row, $"{Location.Text} / {row.Name}"));
+            }
+            ShowSelection();
+        };
+        ClearSelection.Click += (_, _) =>
+        {
+            _selected.Clear();
+            ShowSelection();
+        };
+        Scan.Click += (_, _) => RunAction();
+        CancelAction.Click += (_, _) =>
+        {
+            _action?.Cancel();
+            CancelAction.IsEnabled = false;
+            OperationStatus.Text = "Cancelling…";
+        };
+        Closing += (_, e) =>
+        {
+            if (_action == null) return;
+            e.Cancel = true;
+            OperationStatus.Text = "Wait for the operation to finish or cancel it before closing.";
+        };
+    }
+
+    private void UpdateToggle()
+    {
+        ToggleFolder.IsEnabled = false;
+        ToggleFolder.Content = "Add folder";
+        if (_readOnlyReason != null || Entries.SelectedItem is not CacheEntry { Type: FileType.Dir, Selection: not null } row)
+            return;
+
+        if (_selected.ContainsKey(row.Offset))
+            ToggleFolder.Content = "Remove folder";
+        else if (_selected.Values.Any(item => item.Entry.Contains(row)))
+        {
+            ToggleFolder.Content = "Included";
+            return;
+        }
+        ToggleFolder.IsEnabled = true;
+    }
+
+    private void ShowSelection()
+    {
+        UpdateToggle();
+        Actions.IsEnabled = _selected.Count > 0;
+        if (_readOnlyReason != null)
+            SelectionInfo.Text = "Read-only. " + _readOnlyReason;
+        else if (_selected.Count == 0)
+            SelectionInfo.Text = "Select a tree directory and click Add folder. Each chosen folder loads in full.";
+        else
+            SelectionInfo.Text = $"Selected  {_selected.Values.Sum(x => x.Entry.Files):N0} files\n" +
+                string.Join("\n", _selected.Values.Select(x => x.Label));
+    }
+
+    private async void RunAction()
+    {
+        if (_browser == null || _busy || _selected.Count == 0) return;
+        var entries = _selected.Values.Select(x => x.Entry).ToArray();
+        var level = (EScanLevel)ScanLevel.SelectedIndex;
+        _busy = true;
+        Actions.IsEnabled = Entries.IsEnabled = Navigation.IsEnabled = false;
+        CancelAction.IsEnabled = true;
+        using var action = _action = new CancellationTokenSource();
+        var progress = new Progress<string>(message =>
+        {
+            if (_action == action && !action.IsCancellationRequested) OperationStatus.Text = message;
+        });
+        try
+        {
+            _browser = await Task.Run(() => _browser.Scan(entries, level, action.Token, progress));
+            _selected.Clear();
+            _parents.Clear();
+            OperationStatus.Text = "Scan saved. The previous cache was backed up.";
+        }
+        catch (Exception ex)
+        {
+            OperationStatus.Text = ex is OperationCanceledException ? "Cancelled." : ex.Message;
+            Navigation.IsEnabled = Entries.IsEnabled = true;
+            ShowSelection();
+            return;
+        }
+        finally
+        {
+            _action = null;
+            CancelAction.IsEnabled = _busy = false;
+        }
+        Navigate((_browser.Root, 0));
+    }
+}
