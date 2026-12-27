@@ -13,6 +13,11 @@ namespace RomVaultCore.RvDB
         // slots. Ancestors supply paths and DAT tables to the normal decoder.
         internal sealed class BranchReader : BinaryReader
         {
+            // Other builds may set extra bits that consume no bytes. Browsing
+            // can skip those, but this writer cannot preserve their meaning.
+            private static readonly RvFile.FileFlags WritableFlags = Enum.GetValues(typeof(RvFile.FileFlags))
+                .Cast<RvFile.FileFlags>().Aggregate((left, right) => left | right);
+
             private readonly CancellationToken _token;
             private readonly Dictionary<long, long[]> _paths = new Dictionary<long, long[]>();
             private readonly Dictionary<long, long> _starts = new Dictionary<long, long>();
@@ -74,9 +79,11 @@ namespace RomVaultCore.RvDB
                 BaseStream.Position = root;
             }
 
-            internal long[] Children(RvFile node)
+            internal long[] Children(RvFile node, RvFile.FileFlags flags)
             {
                 _token.ThrowIfCancellationRequested();
+                if ((flags & ~WritableFlags) != 0)
+                    throw new InvalidDataException("This folder contains cache flags unsupported by this build.");
                 if (!node.IsDirectory) return null;
 
                 long position = BaseStream.Position;

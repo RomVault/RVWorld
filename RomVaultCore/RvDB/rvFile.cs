@@ -642,7 +642,7 @@ namespace RomVaultCore.RvDB
 
             // Sparse ancestors seek directly to selected children. The final
             // offset resumes decoding at the parent's own trailing fields.
-            long[] offsets = (br as CacheBrowser.BranchReader)?.Children(this);
+            long[] offsets = (br as CacheBrowser.BranchReader)?.Children(this, fFlags);
             if (offsets != null) count = offsets.Length - 1;
 
             // 2024/08/03 - any item in ToSort should have a datStatus of InToSort

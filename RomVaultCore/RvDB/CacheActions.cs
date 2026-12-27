@@ -43,6 +43,9 @@ namespace RomVaultCore.RvDB
                 if (!IsConfiguredCache)
                     throw new InvalidOperationException("Open the configured cache from the RomVault working directory to scan or repair.");
 
+                if ((File.GetAttributes(_path) & (FileAttributes.ReadOnly | FileAttributes.ReparsePoint)) != 0)
+                    throw new IOException("Use a writable cache file directly for scans and repairs.");
+
                 using (new FileStream(_path + ".paged.lock", FileMode.CreateNew, FileAccess.Write,
                     FileShare.None, 4096, FileOptions.DeleteOnClose))
                 using (var operation = new CacheOperation(token, progress))
