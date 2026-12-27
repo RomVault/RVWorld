@@ -53,8 +53,16 @@ namespace RomVaultCore.RvDB
                         if (!load && !_open.ContainsKey(id)) return null;
                         RvFile node = Open(id);
                         if (node == null || !item.Archive) return node;
-                        int index = _remaining.TryGetValue(id, out var map)
-                            ? Array.BinarySearch(map, ordinal) : ordinal - item.First;
+                        _remaining.TryGetValue(id, out var map);
+                        if (node.ChildCount != (map?.Length ?? item.Count))
+                        {
+                            // Source cleanup already removed members in this
+                            // window. The persisted ordinal map is now stale.
+                            for (int i = 0; i < node.ChildCount; i++)
+                                if (_ordinals[node.Child(i)] == ordinal) return node.Child(i);
+                            return null;
+                        }
+                        int index = map != null ? Array.BinarySearch(map, ordinal) : ordinal - item.First;
                         return index < 0 ? null : node.Child(index);
                     }
                 }
@@ -104,6 +112,21 @@ namespace RomVaultCore.RvDB
                         (group.AltCRC != null || group.AltSHA1 != null || group.AltMD5 != null))
                         group.MergeAltFileIntoGroup(file);
                     else group.MergeFileIntoGroup(file);
+                }
+            }
+
+            private void OpenSiblings(int id)
+            {
+                Item item = _items[id];
+                if (item.Archive) return;
+                List<int> siblings = item.Folder.Items;
+                int first = siblings.BinarySearch(id);
+                while (first > 0 && _items[siblings[first]].SameName) first--;
+                for (int i = first; i < siblings.Count && (i == first || _items[siblings[i]].SameName); i++)
+                {
+                    if (siblings[i] == id) continue;
+                    RvFile other = Open(siblings[i]);
+                    if (other != null && other.Parent != null) PrepareFile(other);
                 }
             }
 

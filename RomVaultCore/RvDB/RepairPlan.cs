@@ -119,7 +119,7 @@ namespace RomVaultCore.RvDB
                     if (_incomplete.Count == 0 && member.IsInToSort && member.Size == 0 && _items[member.Id].Archive)
                     {
                         if (!_zeroEntries.TryGetValue(member.Id, out var zeros))
-                            _zeroEntries[member.Id] = zeros = new List<int>();
+                            _zeroEntries[member.Id] = zeros = new HashSet<int>();
                         zeros.Add(member.Ordinal);
                     }
                     _status[member.Ordinal] = (byte)member.RepStatus;

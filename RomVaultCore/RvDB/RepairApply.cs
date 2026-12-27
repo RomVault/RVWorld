@@ -41,6 +41,7 @@ namespace RomVaultCore.RvDB
                         if (!NeedsWork(_items[id])) continue;
                         RvFile node = Open(id);
                         if (node.Parent == null) continue;
+                        OpenSiblings(id);
                         Fix.ApplyItem(node, Prepare, ref fixedCount);
                         // Drain all dependent work before releasing any source.
                         if (_ordinals.Count >= 8192)

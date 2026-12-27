@@ -11,7 +11,7 @@ namespace RomVaultCore.RvDB
         internal sealed partial class RepairPages
         {
             private readonly HashSet<int> _incomplete = new HashSet<int>();
-            private readonly Dictionary<int, List<int>> _zeroEntries = new Dictionary<int, List<int>>();
+            private readonly Dictionary<int, HashSet<int>> _zeroEntries = new Dictionary<int, HashSet<int>>();
 
             // A game may span many hash partitions. Check completeness only
             // after every member has received its initial repair status.
