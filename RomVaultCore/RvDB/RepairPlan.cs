@@ -81,7 +81,7 @@ namespace RomVaultCore.RvDB
                     {
                         parent = item.Folder.Node;
                         if (item.Archive)
-                            parent = new RvFile(FileType.Zip) { Parent = parent, DatStatus = parent.DatStatus };
+                            parent = new RvFile(FileType.Zip) { DatStatus = parent.DatStatus, Parent = parent };
                         last = id;
                     }
                     var member = new Member(input, id, ordinal, item.Folder.Dats, parent);

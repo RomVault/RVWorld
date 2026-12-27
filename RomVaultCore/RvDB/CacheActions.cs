@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using RomVaultCore.FindFix;
-using RomVaultCore.FixFile;
 using RomVaultCore.Scanner;
 
 namespace RomVaultCore.RvDB
@@ -50,7 +48,9 @@ namespace RomVaultCore.RvDB
                     FileShare.None, 4096, FileOptions.DeleteOnClose))
                 using (var operation = new CacheOperation(token, progress))
                 using (var reader = new BranchReader(this, directories, repair, token))
+                using (var pages = repair ? new RepairPages(reader, token) : null)
                 {
+                    reader.Pages = pages;
                     operation.Load(reader);
                     if (reader.Branches.Count != reader.ExpectedCount || DB.DirRoot.ChildCount == 0 ||
                         DB.DirRoot.Child(0).Name != "RomVault" || !string.IsNullOrEmpty(DB.DirRoot.Name))
@@ -79,12 +79,8 @@ namespace RomVaultCore.RvDB
                     {
                         if (DB.DirRoot.ChildCount < 2)
                             throw new InvalidDataException("No ToSort root in the cache.");
-                        progress?.Report("Finding fixes…");
-                        operation.Run(FindFixes.ScanFiles);
-                        if (!RepairStatus.IsRepairStatusSet)
-                            throw new InvalidOperationException("Find Fixes did not complete.");
-
-                        ReportStatus status = DB.DirRoot.DirStatus;
+                        ReportStatus status = pages.Find(_path, progress);
+                        operation.CheckResult();
                         string summary = $"Fixable files  {status.CountCanBeFixed():N0}\n" +
                             $"Deletions  {status.Get(RepStatus.Delete):N0}\n" +
                             $"Moves to ToSort  {status.Get(RepStatus.MoveToSort):N0}\n" +
@@ -95,9 +91,8 @@ namespace RomVaultCore.RvDB
                         if (!approve(summary)) return this;
                         CheckSnapshot();
                         progress?.Report("Applying repairs…");
-                        operation.Run(Fix.PerformFixes);
-                        if (!RepairStatus.IsRepairStatusSet)
-                            throw new IOException("Repairs did not complete. Rescan the selected directories.");
+                        pages.OpenOutput(_path);
+                        operation.Run(pages.Apply);
                     }
                     else
                     {

@@ -81,7 +81,7 @@ namespace RomVaultCore.RvDB
             }
         }
 
-        private void CheckResult()
+        internal void CheckResult()
         {
             _token.ThrowIfCancellationRequested();
             if (_error != null) throw new IOException(_error);
