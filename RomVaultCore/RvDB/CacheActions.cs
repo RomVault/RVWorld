@@ -13,6 +13,10 @@ namespace RomVaultCore.RvDB
     {
         private static readonly object WorkerLock = new object();
 
+        public bool IsConfiguredCache => !string.IsNullOrWhiteSpace(Settings.rvSettings?.CacheFile) &&
+            string.Equals(Path.GetFullPath(Settings.rvSettings.CacheFile), _path,
+                Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
         // On success use the returned browser. A declined preview returns
         // this instance without touching the cache or running Fix Files.
         public CacheBrowser Scan(IEnumerable<CacheEntry> directories, EScanLevel level,
@@ -36,7 +40,7 @@ namespace RomVaultCore.RvDB
             {
                 token.ThrowIfCancellationRequested();
                 CheckSnapshot();
-                if (Settings.rvSettings == null || Path.GetFullPath(Settings.rvSettings.CacheFile) != _path)
+                if (!IsConfiguredCache)
                     throw new InvalidOperationException("Open the configured cache from the RomVault working directory to scan or repair.");
 
                 using (new FileStream(_path + ".paged.lock", FileMode.CreateNew, FileAccess.Write,

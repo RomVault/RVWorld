@@ -23,7 +23,7 @@ namespace RomVaultAv
             {
                 if (desktop.Args is ["--browse-cache", ..])
                 {
-                    string path = desktop.Args.Length > 1 ? desktop.Args[1] : "RomVault3_3.Cache";
+                    string? path = desktop.Args.Length > 1 ? desktop.Args[1] : null;
                     desktop.MainWindow = new CacheBrowserWindow(path);
                     base.OnFrameworkInitializationCompleted();
                     return;

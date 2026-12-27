@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using RomVaultCore.RvDB;
+using RomVaultCore;
+using System.IO;
 using RVUtils;
 using System;
 using System.Collections.Generic;
@@ -18,6 +20,7 @@ public partial class CacheBrowserWindow : Window
     private CacheEntry _folder;
     private int _page;
     private bool _busy;
+    private string? _readOnlyReason;
 
     public CacheBrowserWindow()
     {
@@ -39,9 +42,9 @@ public partial class CacheBrowserWindow : Window
         };
     }
 
-    public CacheBrowserWindow(string path) : this()
+    public CacheBrowserWindow(string? path) : this()
     {
-        Location.Text = path;
+        Location.Text = path ?? "Configured cache";
         Opened += async (_, _) =>
         {
             var progress = new Progress<int>(percent =>
@@ -51,7 +54,7 @@ public partial class CacheBrowserWindow : Window
             Details.Text = "Indexing cache…";
             try
             {
-                _browser = await Task.Run(() => new CacheBrowser(path, _stop.Token, progress));
+                _browser = await Task.Run(() => OpenCache(path, progress));
                 if (_stop.IsCancellationRequested)
                     _browser.Dispose();
                 else
@@ -62,6 +65,37 @@ public partial class CacheBrowserWindow : Window
                 Details.Text = ex.Message;
             }
         };
+    }
+
+    private CacheBrowser OpenCache(string? path, IProgress<int> progress)
+    {
+        // The standalone process resolves relative mappings from the config
+        // directory's parent. Opening a backup must not make it the live cache.
+        if (path != null)
+        {
+            path = Path.GetFullPath(path);
+            string? folder = Path.GetDirectoryName(path);
+            if (folder != null && File.Exists(Path.Combine(folder, "config", "RomVault3cfg.xml")))
+                Environment.CurrentDirectory = folder;
+        }
+
+        try
+        {
+            Settings.rvSettings = Settings.SetDefaults(out string warning);
+            path ??= Settings.rvSettings.CacheFile;
+            if (!string.IsNullOrEmpty(warning))
+                _readOnlyReason = "Resolve duplicate rules in the RomVault settings before editing.";
+        }
+        catch (Exception ex) when (path != null)
+        {
+            Settings.rvSettings = null;
+            _readOnlyReason = ex.Message;
+        }
+
+        var browser = new CacheBrowser(path, _stop.Token, progress);
+        if (!browser.IsConfiguredCache)
+            _readOnlyReason ??= "Open the configured cache to scan or repair.";
+        return browser;
     }
 
     private void OpenSelected()
