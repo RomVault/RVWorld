@@ -66,7 +66,7 @@ public partial class RomGridViewModel : ViewModelBase
                 RvFile tFile = tBase;
                 if (tFile.IsFile)
                 {
-                    AddRom(tFile, pathAdd, ref fileList);
+                    AddRom(tGame, l, tFile, pathAdd, ref fileList);
                 }
 
                 if (tGame.Dat == null)
@@ -94,15 +94,14 @@ public partial class RomGridViewModel : ViewModelBase
     }
 
 
-    private void AddRom(RvFile tFile, string pathAdd, ref List<RomNode> fileList)
+    private void AddRom(RvFile parent, int index, RvFile tFile, string pathAdd, ref List<RomNode> fileList)
     {
         try
         {
 
             if (tFile.DatStatus != DatStatus.InDatMerged || tFile.RepStatus != RepStatus.NotCollected || Settings.rvSettings.chkBoxShowMerged)
             {
-                tFile.UiDisplayName = pathAdd + tFile.Name;
-                fileList.Add(new RomNode(tFile));
+                fileList.Add(new RomNode(parent, index, pathAdd));
 
                 if (!showMerge)
                     showMerge = !string.IsNullOrWhiteSpace(tFile.Merge);
