@@ -59,6 +59,13 @@ namespace RomVaultCore.RvDB
             if (DirRoot is CacheBrowser.BranchRoot)
                 return; // the paged session owns publication of the complete snapshot
 
+            if (DesktopCache.Active is DesktopCache desktop)
+            {
+                try { desktop.Save(DirRoot); }
+                catch (Exception ex) { ReportError.Show("Could not save the cache. " + ex.Message); }
+                return;
+            }
+
             string tname = Settings.rvSettings.CacheFile + "_tmp";
             if (File.Exists(tname))
             {

@@ -533,6 +533,8 @@ namespace RomVaultCore.RvDB
             Parent = parent;
 
             FileFlags fFlags = (FileFlags)br.ReadUInt32();
+            if (br is DesktopCache && ((uint)fFlags >> 21) != 0)
+                throw new InvalidDataException("Unsupported cache flags. Check your RomVault version.");
 
             /************* RvFile ************/
 
