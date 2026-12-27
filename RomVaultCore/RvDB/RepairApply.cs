@@ -34,6 +34,7 @@ namespace RomVaultCore.RvDB
                 Report.Set(worker);
                 try
                 {
+                    ApplyDirectoryNames();
                     int fixedCount = 0;
                     for (int id = 0; id < _items.Count; id++)
                     {

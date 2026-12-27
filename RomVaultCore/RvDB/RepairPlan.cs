@@ -81,6 +81,7 @@ namespace RomVaultCore.RvDB
                         }
                     }
                     CheckZeros(totals);
+                    foreach (var branch in _reader.Branches.Values) PlanDirectoryNames(branch);
                     return totals;
                 }
             }

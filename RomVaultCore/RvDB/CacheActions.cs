@@ -87,7 +87,8 @@ namespace RomVaultCore.RvDB
                             $"Moves to ToSort  {status.Get(RepStatus.MoveToSort):N0}\n" +
                             $"Moves to Corrupt  {status.Get(RepStatus.MoveToCorrupt):N0}\n" +
                             $"Files needed for fixes  {status.Get(RepStatus.NeededForFix):N0}\n" +
-                            $"Renames  {status.Get(RepStatus.Rename):N0}\n\n" +
+                            $"File renames  {status.Get(RepStatus.Rename):N0}\n" +
+                            $"Folder renames  {pages.DirectoryRenames:N0}\n\n" +
                             string.Join("\n", reader.Branches.Values.Select(node => node.FullNameCase));
                         if (!approve(summary)) return this;
                         CheckSnapshot();
