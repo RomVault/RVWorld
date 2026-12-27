@@ -65,7 +65,11 @@ namespace RomVaultCore.RvDB
             private void PrepareFile(RvFile file)
             {
                 if (file.FileGroup != null || !_ordinals.TryGetValue(file, out int index)) return;
-                if (_next[index] == 0) return;
+                if (_next[index] == 0)
+                {
+                    if (file.RepStatus == RepStatus.Correct && file.CRC != null) _ = new FileGroup(file);
+                    return;
+                }
                 if (file.Size == 0 && DBHelper.IsZeroLengthFile(file))
                 {
                     new FileGroup(RvFile.MakeFileZero()).MergeFileIntoGroup(file);

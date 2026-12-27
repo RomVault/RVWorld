@@ -32,6 +32,7 @@ namespace RomVaultCore.RvDB
                 _status = new byte[_files];
                 _next = new int[_files];
                 int count = 1 + _files / 65536;
+                bool completeOnly = Settings.rvSettings.DatRules.Any(rule => rule.CompleteOnly);
                 if (_routing.NeedsSecondaryPass)
                 {
                     progress?.Report("Connecting secondary hashes…");
@@ -47,6 +48,11 @@ namespace RomVaultCore.RvDB
                         VisitMembers((id, ordinal, entry) =>
                         {
                             if (entry.Got == GotStatus.FileLocked) return;
+                            if (!completeOnly && _routing.IsolatedCorrect(entry, _items[id].Folder.Node.IsInToSort))
+                            {
+                                _status[ordinal] = (byte)RepStatus.Correct;
+                                return;
+                            }
                             int partition = _routing.Partition(entry, count);
                             if (source.BaseStream.Position != entry.Offset) source.BaseStream.Position = entry.Offset;
                             int length = checked((int)(_reader.BaseStream.Position - entry.Offset));
@@ -61,7 +67,7 @@ namespace RomVaultCore.RvDB
                         progress?.Report($"Finding fixes… {i + 1:N0} of {count:N0}");
                         Match(buckets, i, totals);
                     }
-                    if (Settings.rvSettings.DatRules.Any(rule => rule.CompleteOnly))
+                    if (completeOnly)
                         CheckSets(DB.DirRoot.Child(0));
                     if (_incomplete.Count != 0)
                     {

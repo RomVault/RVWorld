@@ -62,9 +62,9 @@ namespace RomVaultCore.RvDB
                 int count = record.IsDirectory ? record.Children : 1;
                 if (record.IsDirectory)
                     for (int i = 0; i < count; i++)
-                        _routing.Observe(ReadMember());
+                        _routing.Observe(ReadMember(), parent.IsInToSort || record.Dat == DatStatus.InToSort);
                 record.ReadTail(_reader);
-                if (!record.IsDirectory) _routing.Observe(record);
+                if (!record.IsDirectory) _routing.Observe(record, parent.IsInToSort);
                 folder.Items.Add(_items.Count);
                 _items.Add(new Item
                 {

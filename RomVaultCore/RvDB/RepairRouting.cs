@@ -10,6 +10,24 @@ namespace RomVaultCore.RvDB
     {
         private readonly Dictionary<ulong, ulong> _links = new Dictionary<ulong, ulong>();
         private readonly HashSet<ulong> _secondary = new HashSet<ulong>();
+        // A collision only retains an extra candidate. An isolated correct
+        // file cannot affect a repair outside Complete Only processing.
+        private readonly uint[] _wanted = new uint[1 << 22];
+
+        private void Require(ulong key)
+        {
+            uint bit = (uint)key;
+            _wanted[(bit >> 5) & (_wanted.Length - 1)] |= 1u << (int)bit;
+        }
+
+        internal bool IsolatedCorrect(CacheEntry entry, bool toSort)
+        {
+            if (toSort || entry.Dat != DatStatus.InDatCollect || entry.Got != GotStatus.Got ||
+                entry.CRC == null || entry.Size == 0) return false;
+            uint key = (uint)Key(entry.CRC);
+            return (_wanted[(key >> 5) & (_wanted.Length - 1)] & (1u << (int)key)) == 0;
+        }
+
         internal bool NeedsSecondaryPass => _secondary.Count != 0;
 
         private static ulong Key(byte[] value, ulong kind = 0)
@@ -27,6 +45,8 @@ namespace RomVaultCore.RvDB
 
         private void Join(ulong left, ulong right)
         {
+            Require(left);
+            Require(right);
             left = Root(left);
             right = Root(right);
             if (left != right) _links[Math.Max(left, right)] = Math.Min(left, right);
@@ -53,7 +73,7 @@ namespace RomVaultCore.RvDB
             return entry.MD5 == null ? 0 : Key(entry.MD5, 2);
         }
 
-        internal void Observe(CacheEntry entry)
+        internal void Observe(CacheEntry entry, bool toSort)
         {
             if (entry.CRC == null)
             {
@@ -61,6 +81,8 @@ namespace RomVaultCore.RvDB
                     Secondary(Primary(entry), entry.SHA1, entry.MD5);
                 return;
             }
+            if (toSort || entry.Dat != DatStatus.InDatCollect || entry.Got != GotStatus.Got)
+                Require(Key(entry.CRC));
             if (entry.AltCRC != null)
                 Join(Key(entry.CRC), Key(entry.AltCRC));
             else if (entry.AltSHA1 != null || entry.AltMD5 != null)
