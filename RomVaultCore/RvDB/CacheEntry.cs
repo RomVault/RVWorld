@@ -37,12 +37,12 @@ namespace RomVaultCore.RvDB
 
         private bool Has(Flags flag) => (_flags & flag) != 0;
 
-        internal static CacheEntry ReadHeader(BinaryReader reader, bool root)
+        internal static CacheEntry ReadHeader(BinaryReader reader, bool root, FileType? known = null)
         {
             CacheEntry entry = new CacheEntry
             {
-                Offset = reader.BaseStream.Position,
-                Type = root ? FileType.Dir : (FileType)reader.ReadByte(),
+                Offset = reader.BaseStream.Position - (known.HasValue ? 1 : 0),
+                Type = known ?? (root ? FileType.Dir : (FileType)reader.ReadByte()),
                 _flags = (Flags)reader.ReadUInt32()
             };
             if (entry.Type < FileType.Dir || entry.Type > FileType.FileSevenZip ||

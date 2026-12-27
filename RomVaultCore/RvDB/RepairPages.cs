@@ -30,6 +30,7 @@ namespace RomVaultCore.RvDB
             private readonly List<Item> _items = new List<Item>();
             private readonly BranchReader _reader;
             private readonly CancellationToken _token;
+            private readonly RepairRouting _routing = new RepairRouting();
             private int _files;
 
             internal RepairPages(BranchReader reader, CancellationToken token)
@@ -44,19 +45,23 @@ namespace RomVaultCore.RvDB
                 Stream stream = _reader.BaseStream;
                 long start = stream.Position;
                 var type = (FileType)_reader.ReadByte();
-                stream.Position = start;
-                if (type == FileType.Dir) return false;
+                if (type == FileType.Dir)
+                {
+                    stream.Position = start;
+                    return false;
+                }
 
                 if (!_folders.TryGetValue(parent, out Folder folder))
                     _folders[parent] = folder = new Folder { Node = parent, Dats = dats };
 
-                var record = CacheEntry.ReadHeader(_reader, false);
+                var record = CacheEntry.ReadHeader(_reader, false, type);
                 _reader.Validate(record.FlagsRead);
                 int count = record.IsDirectory ? record.Children : 1;
                 if (record.IsDirectory)
                     for (int i = 0; i < count; i++)
-                        ReadMember();
+                        _routing.Observe(ReadMember());
                 record.ReadTail(_reader);
+                if (!record.IsDirectory) _routing.Observe(record);
                 folder.Items.Add(_items.Count);
                 _items.Add(new Item
                 {
@@ -85,12 +90,14 @@ namespace RomVaultCore.RvDB
                     _token.ThrowIfCancellationRequested();
                     Item item = _items[id];
                     if (RvFile.treeType(item.Folder.Node) == RvTreeRow.TreeSelect.UnSelected) continue;
-                    _reader.BaseStream.Position = item.Offset;
+                    if (_reader.BaseStream.Position != item.Offset)
+                        _reader.BaseStream.Position = item.Offset;
                     var record = CacheEntry.ReadHeader(_reader, false);
                     if (record.IsDirectory)
                     {
                         for (int i = 0; i < item.Count; i++)
                             visit(id, item.First + i, ReadMember());
+                        record.ReadTail(_reader);
                     }
                     else
                     {
