@@ -39,6 +39,7 @@
                     <ComboBoxItem>Level 3</ComboBoxItem>
                 </ComboBox>
                 <Button x:Name="Scan" Content="Scan selected"/>
+                <Button x:Name="FindFixes" Content="Find fixes…"/>
             </StackPanel>
             <Button x:Name="CancelAction" Content="Cancel" IsEnabled="False"/>
         </StackPanel>

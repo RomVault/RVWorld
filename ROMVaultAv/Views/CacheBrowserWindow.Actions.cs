@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using RomVaultCore;
 using RomVaultCore.RvDB;
 using System;
@@ -31,7 +32,8 @@ public partial class CacheBrowserWindow
             _selected.Clear();
             ShowSelection();
         };
-        Scan.Click += (_, _) => RunAction();
+        Scan.Click += (_, _) => RunAction(false);
+        FindFixes.Click += (_, _) => RunAction(true);
         CancelAction.Click += (_, _) =>
         {
             _action?.Cancel();
@@ -71,12 +73,16 @@ public partial class CacheBrowserWindow
             SelectionInfo.Text = "Read-only. " + _readOnlyReason;
         else if (_selected.Count == 0)
             SelectionInfo.Text = "Select a tree directory and click Add folder. Each chosen folder loads in full.";
-        else
-            SelectionInfo.Text = $"Selected  {_selected.Values.Sum(x => x.Entry.Files):N0} files\n" +
-                string.Join("\n", _selected.Values.Select(x => x.Label));
+        else if (_browser != null)
+        {
+            long files = _selected.Values.Sum(x => x.Entry.Files);
+            long extra = _browser.RepairDestinations.Where(dir => !_selected.ContainsKey(dir.Offset)).Sum(dir => dir.Files);
+            SelectionInfo.Text = $"Selected  {files:N0} files   •   Repairs also load {extra:N0} ToSort files. " +
+                "Scan sources first if they have changed.\n" + string.Join("\n", _selected.Values.Select(x => x.Label));
+        }
     }
 
-    private async void RunAction()
+    private async void RunAction(bool repair)
     {
         if (_browser == null || _busy || _selected.Count == 0) return;
         var entries = _selected.Values.Select(x => x.Entry).ToArray();
@@ -89,24 +95,39 @@ public partial class CacheBrowserWindow
         {
             if (_action == action && !action.IsCancellationRequested) OperationStatus.Text = message;
         });
+        bool approved = false;
+        bool Approve(string summary) => approved = Dispatcher.UIThread.InvokeAsync(() =>
+            new CacheRepairWindow(summary).ShowDialog<bool>(this)).GetAwaiter().GetResult();
+
         try
         {
-            _browser = await Task.Run(() => _browser.Scan(entries, level, action.Token, progress));
+            var next = await Task.Run(() => repair
+                ? _browser.FindAndFix(entries, Approve, action.Token, progress)
+                : _browser.Scan(entries, level, action.Token, progress));
+            if (next == _browser)
+            {
+                OperationStatus.Text = "Repairs declined. No changes were made.";
+                return;
+            }
+            _browser = next;
             _selected.Clear();
             _parents.Clear();
-            OperationStatus.Text = "Scan saved. The previous cache was backed up.";
+            OperationStatus.Text = repair ? "Repairs saved. The previous cache was backed up."
+                : "Scan saved. The previous cache was backed up.";
         }
         catch (Exception ex)
         {
             OperationStatus.Text = ex is OperationCanceledException ? "Cancelled." : ex.Message;
-            Navigation.IsEnabled = Entries.IsEnabled = true;
-            ShowSelection();
+            if (approved)
+                OperationStatus.Text += " Files may have changed. Rescan the selected and ToSort folders.";
             return;
         }
         finally
         {
             _action = null;
             CancelAction.IsEnabled = _busy = false;
+            Navigation.IsEnabled = Entries.IsEnabled = true;
+            ShowSelection();
         }
         Navigate((_browser.Root, 0));
     }

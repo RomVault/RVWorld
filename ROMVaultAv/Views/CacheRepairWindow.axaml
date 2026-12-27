@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RomVaultAv.Views.CacheRepairWindow"
+        Title="Review repairs" Icon="/Assets/chip.ico"
+        WindowStartupLocation="CenterOwner" Width="620" Height="460" MinWidth="420" MinHeight="320">
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="18" RowSpacing="14">
+        <TextBlock Text="Proposed repairs" FontSize="18" FontWeight="SemiBold"/>
+        <ScrollViewer Grid.Row="1">
+            <SelectableTextBlock x:Name="Plan" TextWrapping="Wrap"/>
+        </ScrollViewer>
+        <TextBlock Grid.Row="2" TextWrapping="Wrap"
+                   Text="Repairs can move, rename or delete files in these folders. The backup covers only the cache. If interrupted, rescan these folders before trying again."/>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="Decline" Content="Cancel" IsCancel="True"/>
+            <Button x:Name="Apply" Content="Apply repairs"/>
+        </StackPanel>
+    </Grid>
+</Window>
