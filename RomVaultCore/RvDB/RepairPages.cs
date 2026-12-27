@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+
+namespace RomVaultCore.RvDB
+{
+    public sealed partial class CacheBrowser
+    {
+        // Keep physical directories for paths and DAT tables. One location
+        // covers a loose file or an entire archive, including its members.
+        internal sealed partial class RepairPages
+        {
+            private sealed class Folder
+            {
+                internal RvFile Node;
+                internal List<RvDat> Dats;
+                internal readonly List<int> Items = new List<int>();
+            }
+
+            private struct Item
+            {
+                internal Folder Folder;
+                internal long Offset, End;
+                internal int First, Count;
+                internal bool Inspect;
+            }
+
+            private readonly Dictionary<RvFile, Folder> _folders = new Dictionary<RvFile, Folder>();
+            private readonly List<Item> _items = new List<Item>();
+            private readonly BranchReader _reader;
+            private readonly CancellationToken _token;
+            private int _files;
+
+            internal RepairPages(BranchReader reader, CancellationToken token)
+            {
+                _reader = reader;
+                _token = token;
+                reader.DeferChild = Defer;
+            }
+
+            private bool Defer(RvFile parent, List<RvDat> dats)
+            {
+                Stream stream = _reader.BaseStream;
+                long start = stream.Position;
+                var type = (FileType)_reader.ReadByte();
+                stream.Position = start;
+                if (type == FileType.Dir) return false;
+
+                if (!_folders.TryGetValue(parent, out Folder folder))
+                    _folders[parent] = folder = new Folder { Node = parent, Dats = dats };
+
+                var record = CacheEntry.ReadHeader(_reader, false);
+                _reader.Validate(record.FlagsRead);
+                int count = record.IsDirectory ? record.Children : 1;
+                if (record.IsDirectory)
+                    for (int i = 0; i < count; i++)
+                        ReadMember();
+                record.ReadTail(_reader);
+                folder.Items.Add(_items.Count);
+                _items.Add(new Item
+                {
+                    Folder = folder, Offset = start, End = stream.Position,
+                    First = _files, Count = count,
+                    Inspect = record.Got == GotStatus.Corrupt || !string.IsNullOrEmpty(record.FileName) ||
+                        (record.Got == GotStatus.Got && record.Dat == DatStatus.InDatCollect && record.Repack)
+                });
+                _files = checked(_files + count);
+                return true;
+            }
+
+            private CacheEntry ReadMember()
+            {
+                var member = CacheEntry.ReadHeader(_reader, false);
+                _reader.Validate(member.FlagsRead);
+                if (member.IsDirectory) throw new InvalidDataException("Expected an archive member.");
+                member.ReadTail(_reader);
+                return member;
+            }
+
+            private void VisitMembers(Action<int, int, CacheEntry> visit)
+            {
+                for (int id = 0; id < _items.Count; id++)
+                {
+                    _token.ThrowIfCancellationRequested();
+                    Item item = _items[id];
+                    if (RvFile.treeType(item.Folder.Node) == RvTreeRow.TreeSelect.UnSelected) continue;
+                    _reader.BaseStream.Position = item.Offset;
+                    var record = CacheEntry.ReadHeader(_reader, false);
+                    if (record.IsDirectory)
+                    {
+                        for (int i = 0; i < item.Count; i++)
+                            visit(id, item.First + i, ReadMember());
+                    }
+                    else
+                    {
+                        record.ReadTail(_reader);
+                        visit(id, item.First, record);
+                    }
+                }
+            }
+        }
+    }
+}

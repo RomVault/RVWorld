@@ -510,7 +510,7 @@ namespace RomVaultCore.RvDB
 
         public RvFile(BinaryReader br) : this(br, null, null, true) { }
 
-        private RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, bool baseDir = false)
+        internal RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, bool baseDir = false)
         {
             if (parent == null) // this is the top of the tree so set to FileType.Dir
                 FileType = FileType.Dir;
@@ -654,6 +654,10 @@ namespace RomVaultCore.RvDB
                 if (offsets != null) br.BaseStream.Position = offsets[i];
                 if (baseDir && i > 0)
                     _datStatus = DatStatus.InToSort;
+
+                if (offsets == null && FileType == FileType.Dir && br is CacheBrowser.BranchReader sparse &&
+                    sparse.DeferChild?.Invoke(this, parentDirDats) == true)
+                    continue;
 
                 RvFile tChild = new RvFile(br, parentDirDats, this);
                 _children?.Add(tChild);

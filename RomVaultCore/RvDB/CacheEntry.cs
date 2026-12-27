@@ -8,7 +8,10 @@ namespace RomVaultCore.RvDB
     // lets the browser jump over the entire subtree between them.
     public struct CacheEntry
     {
+        internal Flags FlagsRead => _flags;
         private Flags _flags;
+        internal byte[] AltCRC, AltSHA1, AltMD5;
+        internal bool Repack;
         internal object Generation;
         public long Offset { get; private set; }
         internal long End;
@@ -58,8 +61,9 @@ namespace RomVaultCore.RvDB
             entry.Got = (GotStatus)reader.ReadByte();
             if (entry.Type == FileType.Zip || entry.Type == FileType.SevenZip)
             {
-                reader.ReadByte();
-                reader.ReadByte();
+                byte wanted = reader.ReadByte();
+                byte actual = reader.ReadByte();
+                entry.Repack = (wanted & 128) != 0 && (wanted & 127) != actual;
             }
             if (entry.Has(Flags.HasTree))
                 entry.Selection = new RvTreeRow(reader).Checked;
@@ -96,9 +100,9 @@ namespace RomVaultCore.RvDB
             if (Has(Flags.MD5)) MD5 = reader.ReadByteArray();
             if (Has(Flags.HeaderFileType)) reader.ReadByte();
             if (Has(Flags.AltSize)) reader.ReadUInt64();
-            if (Has(Flags.AltCRC)) reader.ReadByteArray();
-            if (Has(Flags.AltSHA1)) reader.ReadByteArray();
-            if (Has(Flags.AltMD5)) reader.ReadByteArray();
+            if (Has(Flags.AltCRC)) AltCRC = reader.ReadByteArray();
+            if (Has(Flags.AltSHA1)) AltSHA1 = reader.ReadByteArray();
+            if (Has(Flags.AltMD5)) AltMD5 = reader.ReadByteArray();
             if (Has(Flags.Merge)) reader.ReadString();
             if (Has(Flags.Status)) reader.ReadString();
             if (Has(Flags.ZipFileIndex)) reader.ReadInt32();

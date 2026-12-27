@@ -23,6 +23,7 @@ namespace RomVaultCore.RvDB
             private readonly Dictionary<long, long> _starts = new Dictionary<long, long>();
 
             internal readonly HashSet<long> ExplicitSelection = new HashSet<long>();
+            internal Func<RvFile, List<RvDat>, bool> DeferChild { get; set; }
             internal int ExpectedCount => _starts.Count;
             internal readonly SortedDictionary<long, RvFile> Branches = new SortedDictionary<long, RvFile>();
 
@@ -79,11 +80,16 @@ namespace RomVaultCore.RvDB
                 BaseStream.Position = root;
             }
 
-            internal long[] Children(RvFile node, RvFile.FileFlags flags)
+            internal void Validate(RvFile.FileFlags flags)
             {
                 _token.ThrowIfCancellationRequested();
                 if ((flags & ~WritableFlags) != 0)
                     throw new InvalidDataException("This folder contains cache flags unsupported by this build.");
+            }
+
+            internal long[] Children(RvFile node, RvFile.FileFlags flags)
+            {
+                Validate(flags);
                 if (!node.IsDirectory) return null;
 
                 long position = BaseStream.Position;
