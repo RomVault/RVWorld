@@ -34,7 +34,6 @@ namespace RomVaultCore.RvDB
         public delegate void SendMIA(RvFile thisFile);
         public static SendMIA sendMIA;
 
-        public string Name; // The Name of the File or Directory
         public string FileName; // Found filename if different from Name (Should only be differences in Case)
         public RvFile Parent; // A link to the Parent Directory
         public RvDat Dat; // the Dat that this item belongs to
@@ -434,7 +433,7 @@ namespace RomVaultCore.RvDB
 
             /************* RvFile ************/
 
-            bw.Write(DB.FixNull(Name));
+            bw.Write(DB.FixNull(CacheName));
             bw.Write(DB.FixNull(FileName));
 
             bw.Write(FileModTimeStamp);
@@ -499,9 +498,9 @@ namespace RomVaultCore.RvDB
             bw.Write((uint)_fileStatus);
         }
 
-        public RvFile(BinaryReader br) : this(br, null, null, true) { }
+        public RvFile(BinaryReader br) : this(br, null, null, new CacheNames(), true) { }
 
-        private RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, bool baseDir = false)
+        private RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, CacheNames names, bool baseDir = false)
         {
             if (parent == null) // this is the top of the tree so set to FileType.Dir
                 FileType = FileType.Dir;
@@ -520,7 +519,7 @@ namespace RomVaultCore.RvDB
 
             /************* RvFile ************/
 
-            Name = br.ReadString();
+            _name = names.Store(br.ReadString());
             FileName = br.ReadString();
             FileModTimeStamp = br.ReadInt64();
 
@@ -640,7 +639,7 @@ namespace RomVaultCore.RvDB
                 if (baseDir && i > 0)
                     _datStatus = DatStatus.InToSort;
 
-                RvFile tChild = new RvFile(br, parentDirDats, this);
+                RvFile tChild = new RvFile(br, parentDirDats, this, names);
                 _children?.Add(tChild);
             }
             if (baseDir)
