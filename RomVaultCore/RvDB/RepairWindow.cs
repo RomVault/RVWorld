@@ -39,7 +39,7 @@ namespace RomVaultCore.RvDB
                 return node;
             }
 
-            private RvFile Resolve(int ordinal)
+            private RvFile Resolve(int ordinal, bool load = true)
             {
                 int low = 0, high = _items.Count;
                 while (low < high)
@@ -50,6 +50,7 @@ namespace RomVaultCore.RvDB
                     else if (ordinal >= item.First + item.Count) low = id + 1;
                     else
                     {
+                        if (!load && !_open.ContainsKey(id)) return null;
                         RvFile node = Open(id);
                         if (node == null || !item.Archive) return node;
                         int index = _remaining.TryGetValue(id, out var map)
@@ -70,7 +71,7 @@ namespace RomVaultCore.RvDB
                     if (file.RepStatus == RepStatus.Correct && file.CRC != null) _ = new FileGroup(file);
                     return;
                 }
-                if (file.Size == 0 && DBHelper.IsZeroLengthFile(file))
+                if (DBHelper.IsZeroLengthFile(file))
                 {
                     new FileGroup(RvFile.MakeFileZero()).MergeFileIntoGroup(file);
                     return;
@@ -81,8 +82,7 @@ namespace RomVaultCore.RvDB
                     return;
                 }
 
-                while (_next[index] > 0) index = _next[index] - 1;
-                index = ~_next[index];
+                index = Head(index);
                 FileGroup group = null;
                 while (true)
                 {
@@ -96,6 +96,14 @@ namespace RomVaultCore.RvDB
                     }
                     if (_next[index] < 0) break;
                     index = _next[index] - 1;
+                }
+                if (file.FileGroup == null)
+                {
+                    if (group == null) throw new IOException("Repair source unavailable. Rescan before retrying.");
+                    if (file.HeaderFileType != HeaderFileType.Nothing && FileGroup.FindAltExactMatch(group, file) &&
+                        (group.AltCRC != null || group.AltSHA1 != null || group.AltMD5 != null))
+                        group.MergeAltFileIntoGroup(file);
+                    else group.MergeFileIntoGroup(file);
                 }
             }
 

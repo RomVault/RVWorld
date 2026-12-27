@@ -71,6 +71,7 @@ namespace RomVaultCore.RvDB
                         CheckSets(DB.DirRoot.Child(0));
                     if (_incomplete.Count != 0)
                     {
+                        _targets.Clear();
                         totals = new ReportStatus();
                         for (int i = 0; i < count; i++)
                         {
@@ -111,17 +112,7 @@ namespace RomVaultCore.RvDB
                 foreach (var group in groups)
                 {
                     if (_incomplete.Count != 0) Recheck(group);
-                    // Link in matching order. A negative last link encodes
-                    // the head so any member can reconstruct its own family.
-                    Member first = null, previous = null;
-                    foreach (var file in group.Files)
-                    {
-                        if (!(file is Member m)) continue; // synthetic zero
-                        if (first == null) first = m;
-                        if (previous != null) _next[previous.Ordinal] = m.Ordinal + 1;
-                        previous = m;
-                    }
-                    if (previous != null) _next[previous.Ordinal] = ~first.Ordinal;
+                    Link(group);
                 }
                 foreach (Member member in got.Concat(missing))
                 {
