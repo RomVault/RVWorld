@@ -107,7 +107,8 @@ namespace RomVaultCore.RvDB
         // Never allow their partial root to replace the complete cache.
         internal sealed class BranchRoot : RvFile
         {
-            public BranchRoot(BranchReader reader) : base(reader) { }
+            internal bool Paged { get; }
+            public BranchRoot(BranchReader reader) : base(reader) { Paged = reader.Pages != null; }
         }
     }
 }

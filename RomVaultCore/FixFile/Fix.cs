@@ -188,6 +188,26 @@ namespace RomVaultCore.FixFile
         }
 
 
+        // A paged repair supplies one complete physical item at a time.
+        // Follow the same queue as FixDir, including delayed source cleanup.
+        internal static void ApplyItem(RvFile node, Action<RvFile> prepare, ref int totalFixed)
+        {
+            var queue = new List<RvFile>();
+            var timer = new Stopwatch();
+            int reported = totalFixed;
+            while (true)
+            {
+                if (Report.CancellationPending()) throw new OperationCanceledException();
+                prepare(node);
+                var result = FixBase(node, true, queue, ref totalFixed, ref reported, timer);
+                if (result != ReturnCode.Good)
+                    throw new System.IO.IOException($"Repair stopped for {node.Name} ({result}). Rescan before retrying.");
+                if (queue.Count == 0) break;
+                node = queue[0];
+                queue.RemoveAt(0);
+            }
+        }
+
         private static ReturnCode FixBase(RvFile child, bool thisSelected, List<RvFile> fileProcessQueue, ref int totalFixed, ref int reportedFixed, Stopwatch cacheSaveTimer)
         {
             // skip any files that have already been deleted
