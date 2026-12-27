@@ -16,6 +16,29 @@ public partial class CacheBrowserWindow
 
     private void SetupActions()
     {
+        WholeCollection.Click += (_, _) =>
+        {
+            if (_browser == null || _busy || _readOnlyReason != null) return;
+            try
+            {
+                _selected.Clear();
+                for (int i = 0; i < _browser.Root.Children; i += CacheBrowser.PageSize)
+                {
+                    foreach (var root in _browser.ReadPage(_browser.Root, i / CacheBrowser.PageSize, _stop.Token))
+                    {
+                        if (root.Selection == null || (root.Name != "RomVault" &&
+                            root.Selection == RvTreeRow.TreeSelect.UnSelected)) continue;
+                        _selected.Add(root.Offset, (root, root.Name));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _selected.Clear();
+                OperationStatus.Text = ex.Message;
+            }
+            ShowSelection();
+        };
         ToggleFolder.Click += (_, _) =>
         {
             if (Entries.SelectedItem is not CacheEntry row) return;
@@ -68,16 +91,17 @@ public partial class CacheBrowserWindow
     private void ShowSelection()
     {
         UpdateToggle();
+        WholeCollection.IsEnabled = _readOnlyReason == null;
         Actions.IsEnabled = _selected.Count > 0;
         if (_readOnlyReason != null)
             SelectionInfo.Text = "Read-only. " + _readOnlyReason;
         else if (_selected.Count == 0)
-            SelectionInfo.Text = "Select a tree directory and click Add folder. Each chosen folder loads in full.";
+            SelectionInfo.Text = "Choose Whole collection for RomVault and checked ToSort roots, or select a directory and click Add folder.";
         else if (_browser != null)
         {
             long files = _selected.Values.Sum(x => x.Entry.Files);
             long extra = _browser.RepairDestinations.Where(dir => !_selected.ContainsKey(dir.Offset)).Sum(dir => dir.Files);
-            SelectionInfo.Text = $"Selected  {files:N0} files   •   Repairs also load {extra:N0} ToSort files. " +
+            SelectionInfo.Text = $"Selected  {files:N0} files   •   Repairs also check {extra:N0} ToSort files. " +
                 "Scan sources first if they have changed.\n" + string.Join("\n", _selected.Values.Select(x => x.Label));
         }
     }
