@@ -39,6 +39,14 @@ namespace RomVaultCore.RvDB
             }
         }
 
+        // Browsing between Find Fixes and Fix Files may expand or collapse
+        // folders. The worker tree was read before those clicks.
+        internal void RecordExpansion(long offset, bool expanded)
+        {
+            if (_plan != null && offset >= 0)
+                _plan.Pages.Expansion[offset] = expanded;
+        }
+
         private void DiscardPlan()
         {
             _plan?.Dispose();

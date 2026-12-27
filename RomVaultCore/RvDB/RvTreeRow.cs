@@ -49,7 +49,10 @@ namespace RomVaultCore.RvDB
             _pTreeExpanded = value;
 
             if (!CoreActive)
+            {
                 CacheUpdate();
+                DesktopCache.Active?.RecordExpansion(_filePointer, value);
+            }
         }
 
         public TreeSelect Checked
@@ -68,8 +71,14 @@ namespace RomVaultCore.RvDB
         public void Write(BinaryWriter bw)
         {
             // The live tree must retain its old offsets until publication.
-            if (!(bw is DesktopCache.PageWriter)) _filePointer = bw.BaseStream.Position;
-            bw.Write(_pTreeExpanded);
+            bool expanded = _pTreeExpanded;
+            if (bw is DesktopCache.PageWriter writer)
+            {
+                if (writer.Pages != null && writer.Pages.Expansion.TryGetValue(_filePointer, out bool current))
+                    expanded = current;
+            }
+            else _filePointer = bw.BaseStream.Position;
+            bw.Write(expanded);
             bw.Write((byte)_pChecked);
         }
 

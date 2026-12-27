@@ -6,8 +6,8 @@ using RomVaultCore.Scanner;
 
 namespace RomVaultCore.RvDB
 {
-    // RomVault workers share process-wide state. A browser operation owns it
-    // only while running, and never swaps out a live editable database.
+    // RomVault workers share process-wide state. Restore the desktop
+    // tree before returning control to the window, including on failure.
     internal sealed class CacheOperation : IDisposable
     {
         private readonly ReportError.MessageDialog _dialog = ReportError.Dialog;

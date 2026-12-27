@@ -29,6 +29,7 @@ namespace RomVaultCore.RvDB
                 internal bool Inspect, Archive, Game, Saved, Deleted, SameName;
             }
 
+            internal readonly Dictionary<long, bool> Expansion = new Dictionary<long, bool>();
             private readonly Dictionary<RvFile, Folder> _folders = new Dictionary<RvFile, Folder>();
             private readonly List<Item> _items = new List<Item>();
             private readonly BranchReader _reader;
