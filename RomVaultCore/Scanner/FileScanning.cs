@@ -23,6 +23,12 @@ namespace RomVaultCore.Scanner
 
         public static void ScanFiles(ThreadWorker thWrk)
         {
+            if (DesktopCache.Active is DesktopCache desktop)
+            {
+                desktop.Scan(thWrk);
+                return;
+            }
+
 #if !DEBUG
             try
             {

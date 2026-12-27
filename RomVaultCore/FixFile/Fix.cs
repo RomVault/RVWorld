@@ -18,6 +18,12 @@ namespace RomVaultCore.FixFile
     {
         public static void PerformFixes(ThreadWorker thWrk)
         {
+            if (DesktopCache.Active is DesktopCache desktop)
+            {
+                desktop.FixFiles(thWrk);
+                return;
+            }
+
             try
             {
                 Stopwatch cacheSaveTimer = new Stopwatch();

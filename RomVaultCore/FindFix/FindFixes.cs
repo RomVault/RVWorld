@@ -31,6 +31,12 @@ namespace RomVaultCore.FindFix
 
         public static void ScanFiles(ThreadWorker thWrk)
         {
+            if (DesktopCache.Active is DesktopCache desktop)
+            {
+                desktop.FindFixes(thWrk);
+                return;
+            }
+
             try
             {
                 _thWrk = thWrk;
