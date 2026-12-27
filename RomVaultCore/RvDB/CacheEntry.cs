@@ -9,6 +9,7 @@ namespace RomVaultCore.RvDB
     public struct CacheEntry
     {
         private Flags _flags;
+        internal object Generation;
         internal long Offset;
         public string Name { get; private set; }
         public string FileName { get; private set; }

@@ -6,16 +6,22 @@ using System.Threading;
 namespace RomVaultCore.RvDB
 {
     // One session owns the read handle and its offsets. Never reuse offsets
-    // across a cache rewrite, or attach a partial tree to DB.DirRoot.
-    public sealed class CacheBrowser : IDisposable
+    // across a cache rewrite.
+    public sealed partial class CacheBrowser : IDisposable
     {
         public const int PageSize = 1024;
         private readonly BinaryReader _reader;
         private readonly Dictionary<long, DirectoryRange> _directories = new Dictionary<long, DirectoryRange>();
+        private readonly string _path;
+        private readonly DateTime _modified;
+        private readonly long _length;
+        private readonly object _generation = new object();
         private int _progress;
 
         private struct DirectoryRange
         {
+            public long Parent;
+            public long End;
             public long FirstChild;
             public long Tail;
             public long[] MorePages;
@@ -29,13 +35,16 @@ namespace RomVaultCore.RvDB
 
         public CacheBrowser(string path, CancellationToken cancellation, IProgress<int> progress = null)
         {
-            _reader = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536));
+            _path = Path.GetFullPath(path);
+            _modified = File.GetLastWriteTimeUtc(_path);
+            _reader = new BinaryReader(new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 65536));
             try
             {
+                _length = _reader.BaseStream.Length;
                 if (_reader.ReadInt32() != 3)
                     throw new InvalidDataException("Browsing requires a version 3 cache.");
 
-                Root = Index(0, cancellation, progress);
+                Root = Index(0, -1, cancellation, progress);
                 if (_reader.ReadUInt64() != DB.EndCacheMarker || _reader.BaseStream.Position != _reader.BaseStream.Length)
                     throw new InvalidDataException("Invalid end of cache.");
             }
@@ -46,7 +55,14 @@ namespace RomVaultCore.RvDB
             }
         }
 
-        private CacheEntry Index(int depth, CancellationToken cancellation, IProgress<int> progress)
+        private void CheckSnapshot()
+        {
+            var info = new FileInfo(_path);
+            if (!info.Exists || info.Length != _length || info.LastWriteTimeUtc != _modified)
+                throw new IOException("The cache changed. Reopen it before continuing.");
+        }
+
+        private CacheEntry Index(int depth, long parent, CancellationToken cancellation, IProgress<int> progress)
         {
             cancellation.ThrowIfCancellationRequested();
             if (depth > 512)
@@ -59,7 +75,7 @@ namespace RomVaultCore.RvDB
                 return entry;
             }
 
-            var range = new DirectoryRange { FirstChild = _reader.BaseStream.Position };
+            var range = new DirectoryRange { Parent = parent, FirstChild = _reader.BaseStream.Position };
             int percent = (int)(100.0 * range.FirstChild / _reader.BaseStream.Length);
             if (percent > _progress)
             {
@@ -75,7 +91,7 @@ namespace RomVaultCore.RvDB
                     if (pages == null) pages = new List<long>();
                     pages.Add(_reader.BaseStream.Position);
                 }
-                CacheEntry child = Index(depth + 1, cancellation, progress);
+                CacheEntry child = Index(depth + 1, entry.Offset, cancellation, progress);
                 if (child.IsDirectory)
                 {
                     range.Files += child.Files;
@@ -92,14 +108,16 @@ namespace RomVaultCore.RvDB
 
             range.MorePages = pages?.ToArray();
             range.Tail = _reader.BaseStream.Position;
-            _directories.Add(entry.Offset, range);
             entry.ReadTail(_reader);
+            range.End = _reader.BaseStream.Position;
+            _directories.Add(entry.Offset, range);
             AddCounts(ref entry, range);
             return entry;
         }
 
-        private static void AddCounts(ref CacheEntry entry, DirectoryRange range)
+        private void AddCounts(ref CacheEntry entry, DirectoryRange range)
         {
+            entry.Generation = _generation;
             entry.Files = range.Files;
             entry.Present = range.Present;
             entry.Missing = range.Missing;
@@ -108,7 +126,8 @@ namespace RomVaultCore.RvDB
         // Calls on a session must be serialized. Returned pages own no stream.
         public CacheEntry[] ReadPage(CacheEntry directory, int page, CancellationToken cancellation)
         {
-            if (!directory.IsDirectory || !_directories.TryGetValue(directory.Offset, out DirectoryRange range))
+            CheckSnapshot();
+            if (directory.Generation != _generation || !directory.IsDirectory || !_directories.TryGetValue(directory.Offset, out DirectoryRange range))
                 throw new ArgumentException("Expected an indexed directory.", nameof(directory));
             if (page < 0 || page > (range.MorePages?.Length ?? 0))
                 throw new ArgumentOutOfRangeException(nameof(page));
