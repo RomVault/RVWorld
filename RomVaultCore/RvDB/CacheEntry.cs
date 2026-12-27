@@ -17,6 +17,9 @@ namespace RomVaultCore.RvDB
         public GotStatus Got { get; private set; }
         public RvTreeRow.TreeSelect? Selection { get; private set; }
         public int Children { get; private set; }
+        public long Files { get; internal set; }
+        public long Present { get; internal set; }
+        public long Missing { get; internal set; }
         public ulong? Size { get; private set; }
         public byte[] CRC { get; private set; }
         public byte[] SHA1 { get; private set; }
