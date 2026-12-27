@@ -33,7 +33,7 @@ namespace RomVaultCore.FindFix
             {
                 CheckCancel();
                 RvFile file = Resolve(_index.At(i));
-                if (file.IsSingleton && (file.RepStatus == RepStatus.Correct || file.RepStatus == RepStatus.InToSort))
+                if (i != 0 && file.IsSingleton && (file.RepStatus == RepStatus.Correct || file.RepStatus == RepStatus.InToSort))
                     continue;
 
                 FindFixesListCheck.ListCheck(file.FileGroup);
