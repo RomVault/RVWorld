@@ -9,7 +9,7 @@
             <SelectableTextBlock x:Name="Plan" TextWrapping="Wrap"/>
         </ScrollViewer>
         <TextBlock Grid.Row="2" TextWrapping="Wrap"
-                   Text="Repairs can move, rename or delete files in these folders. The backup covers only the cache. If interrupted, rescan these folders before trying again."/>
+                   Text="Repairs can move, rename or delete files, correct folder names and remove folders emptied by repairs. The backup covers only the cache. If interrupted, rescan these folders before trying again."/>
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button x:Name="Decline" Content="Cancel" IsCancel="True"/>
             <Button x:Name="Apply" Content="Apply repairs"/>

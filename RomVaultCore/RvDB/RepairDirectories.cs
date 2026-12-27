@@ -54,6 +54,35 @@ namespace RomVaultCore.RvDB
                     node.FileName = null;
                 }
             }
+
+            // During a window a parent can appear empty while most of its
+            // children are deferred. Only prune after every edit is staged.
+            private bool PruneEmptiedChildren(RvFile node)
+            {
+                _token.ThrowIfCancellationRequested();
+                bool emptied = _folders.TryGetValue(node, out Folder folder) && folder.Removed > 0;
+                for (int i = node.ChildCount - 1; i >= 0; i--)
+                {
+                    RvFile child = node.Child(i);
+                    if (child.FileType != FileType.Dir || !PruneEmptiedChildren(child) ||
+                        !CanChangeDirectory(child) || !string.IsNullOrEmpty(child.FileName))
+                        continue;
+
+                    // Leave uncached files, links and inaccessible paths alone.
+                    string path = child.FullNameCase;
+                    try
+                    {
+                        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) continue;
+                        Directory.Delete(path, false);
+                    }
+                    catch (IOException) { continue; }
+                    catch (UnauthorizedAccessException) { continue; }
+
+                    if (child.FileRemove() == EFile.Delete) node.ChildRemove(i);
+                    emptied = true;
+                }
+                return emptied && node.ChildCount == 0 && DeferredCount(node) == 0;
+            }
         }
     }
 }

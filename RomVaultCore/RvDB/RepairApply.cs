@@ -52,6 +52,7 @@ namespace RomVaultCore.RvDB
                         }
                     }
                     SaveWindow();
+                    foreach (var branch in _reader.Branches.Values) PruneEmptiedChildren(branch);
                 }
                 finally
                 {
