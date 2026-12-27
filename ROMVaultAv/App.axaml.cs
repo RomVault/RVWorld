@@ -21,14 +21,6 @@ namespace RomVaultAv
         {
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                if (desktop.Args is ["--browse-cache", ..])
-                {
-                    string? path = desktop.Args.Length > 1 ? desktop.Args[1] : null;
-                    desktop.MainWindow = new CacheBrowserWindow(path);
-                    base.OnFrameworkInitializationCompleted();
-                    return;
-                }
-
                 // Keep the app alive while we swap the splash screen for the main window.
                 desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
