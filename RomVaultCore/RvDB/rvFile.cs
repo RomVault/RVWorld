@@ -376,7 +376,7 @@ namespace RomVaultCore.RvDB
         }
 
         [Flags]
-        private enum FileFlags
+        internal enum FileFlags
         {
             Size = 1 << 0, // 0x01,
             CRC = 1 << 1, // 0x02,

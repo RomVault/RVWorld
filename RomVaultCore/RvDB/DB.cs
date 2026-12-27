@@ -21,7 +21,7 @@ namespace RomVaultCore.RvDB
 
     public static class DB
     {
-        private const ulong EndCacheMarker = 0x15a600dda7;
+        internal const ulong EndCacheMarker = 0x15a600dda7;
 
         public static ThreadWorker ThWrk;
         public static long DivideProgress;
