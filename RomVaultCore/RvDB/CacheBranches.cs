@@ -17,6 +17,7 @@ namespace RomVaultCore.RvDB
             private readonly Dictionary<long, long[]> _paths = new Dictionary<long, long[]>();
             private readonly Dictionary<long, long> _starts = new Dictionary<long, long>();
 
+            internal int ExpectedCount => _starts.Count;
             internal readonly SortedDictionary<long, RvFile> Branches = new SortedDictionary<long, RvFile>();
 
             internal BranchReader(CacheBrowser browser, IEnumerable<CacheEntry> selection,
