@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RomVaultAv.Views.CacheBrowserWindow"
+        Title="RomVault • Read-only cache browser" Icon="/Assets/chip.ico"
+        Width="1120" Height="700" MinWidth="720" MinHeight="360">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="8">
+        <TextBlock x:Name="Location" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <StackPanel Grid.Row="1" x:Name="Navigation" Orientation="Horizontal" Spacing="8" IsEnabled="False">
+            <Button x:Name="Up" Content="Up"/>
+            <Button x:Name="OpenEntry" Content="Open directory or archive" IsEnabled="False"/>
+            <Button x:Name="Previous" Content="Previous"/>
+            <TextBlock x:Name="PageNumber" VerticalAlignment="Center"/>
+            <Button x:Name="Next" Content="Next"/>
+        </StackPanel>
+        <DataGrid Grid.Row="2" x:Name="Entries" x:CompileBindings="False" IsReadOnly="True"
+                  SelectionMode="Single" AutoGenerateColumns="False" CanUserResizeColumns="True"
+                  CanUserSortColumns="False" RowHeight="24">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="360"/>
+                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="110"/>
+                <DataGridTextColumn Header="On disk" Binding="{Binding Got}" Width="100"/>
+                <DataGridTextColumn Header="DAT status" Binding="{Binding Dat}" Width="120"/>
+                <DataGridTextColumn Header="Bytes" Binding="{Binding Size, StringFormat=N0}" Width="120"/>
+                <DataGridTextColumn Header="Selection" Binding="{Binding Selection}" Width="100"/>
+                <DataGridTextColumn Header="Actual name" Binding="{Binding FileName}" Width="240"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <SelectableTextBlock Grid.Row="3" x:Name="Details" TextWrapping="Wrap" MinHeight="40"/>
+    </Grid>
+</Window>
