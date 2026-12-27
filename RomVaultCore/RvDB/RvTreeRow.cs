@@ -84,7 +84,8 @@ namespace RomVaultCore.RvDB
                 bwl = null;
                 return;
             }
-            fsl = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write);
+            DesktopCache.Active?.CheckSnapshot();
+            fsl = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write, FileShare.Read);
             bwl = new BinaryWriter(fsl, Encoding.UTF8, true);
         }
 
@@ -95,6 +96,7 @@ namespace RomVaultCore.RvDB
             bwl?.Dispose();
             fsl?.Close();
             fsl?.Dispose();
+            if (fsl != null) DesktopCache.Active?.AcceptTreeEdits();
             bwl = null;
             fsl = null;
         }
@@ -113,7 +115,8 @@ namespace RomVaultCore.RvDB
                 return;
             }
 
-            using (FileStream fs = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write))
+            DesktopCache.Active?.CheckSnapshot();
+            using (FileStream fs = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write, FileShare.Read))
             {
                 using (BinaryWriter bw = new BinaryWriter(fs, Encoding.UTF8, true))
                 {
@@ -127,6 +130,7 @@ namespace RomVaultCore.RvDB
 
                 fs.Close();
             }
+            DesktopCache.Active?.AcceptTreeEdits();
         }
     }
 }

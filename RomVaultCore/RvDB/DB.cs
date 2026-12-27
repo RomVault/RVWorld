@@ -116,8 +116,27 @@ namespace RomVaultCore.RvDB
             File.Move(tname, Settings.rvSettings.CacheFile);
         }
 
+        public static void ReadForDesktop(ThreadWorker worker)
+        {
+            string path = Settings.rvSettings.CacheFile;
+            if (File.Exists(path) && !path.Contains("3_2.Cache"))
+            {
+                var root = DesktopCache.Load(path, worker);
+                if (root != null)
+                {
+                    DesktopCache.Active?.ClosePages();
+                    DirRoot = root;
+                    NormalizeToSortRoots();
+                    UpdateFixToSortStatus(root);
+                    return;
+                }
+            }
+            Read(worker);
+        }
+
         public static void Read(ThreadWorker thWrk)
         {
+            DesktopCache.Active?.ClosePages();
             ThWrk = thWrk;
             string cacheFilename = Settings.rvSettings.CacheFile;
             if (!File.Exists(cacheFilename))

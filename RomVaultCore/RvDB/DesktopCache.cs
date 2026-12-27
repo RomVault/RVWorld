@@ -59,14 +59,15 @@ namespace RomVaultCore.RvDB
                 if (_current != run)
                 {
                     _current = null;
-                    if (BaseStream.Position != run.Start) BaseStream.Position = run.Start;
+                    var reader = Input;
+                    if (reader.BaseStream.Position != run.Start) reader.BaseStream.Position = run.Start;
                     for (int i = 0; i < run.Count; i++)
                     {
                         int ordinal = run.First + i;
                         var status = (RepStatus)_initial[ordinal / ChunkSize][ordinal % ChunkSize];
-                        _page[i] = new RvFile(this, parent.Dats, parent, cachedStatus: status);
+                        _page[i] = new RvFile(reader, parent.Dats, parent, cachedStatus: status);
                     }
-                    if (BaseStream.Position != run.End)
+                    if (reader.BaseStream.Position != run.End)
                         throw new InvalidDataException("The cache changed. Reopen RomVault.");
                     _current = run;
                 }
