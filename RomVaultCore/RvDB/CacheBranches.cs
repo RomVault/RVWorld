@@ -17,6 +17,7 @@ namespace RomVaultCore.RvDB
             private readonly Dictionary<long, long[]> _paths = new Dictionary<long, long[]>();
             private readonly Dictionary<long, long> _starts = new Dictionary<long, long>();
 
+            internal readonly HashSet<long> ExplicitSelection = new HashSet<long>();
             internal int ExpectedCount => _starts.Count;
             internal readonly SortedDictionary<long, RvFile> Branches = new SortedDictionary<long, RvFile>();
 
@@ -25,14 +26,14 @@ namespace RomVaultCore.RvDB
                 : base(browser._reader.BaseStream, Encoding.UTF8, true)
             {
                 _token = token;
-                var roots = new SortedSet<long>();
                 foreach (CacheEntry entry in selection)
                 {
                     if (entry.Generation != browser._generation || entry.Type != FileType.Dir ||
                         entry.Selection == null || entry.Offset == browser.Root.Offset)
                         throw new ArgumentException("Choose a directory from this cache's navigation tree.");
-                    roots.Add(entry.Offset);
+                    ExplicitSelection.Add(entry.Offset);
                 }
+                var roots = new SortedSet<long>(ExplicitSelection);
                 if (roots.Count == 0) throw new ArgumentException("Choose a directory first.");
 
                 var paths = new Dictionary<long, SortedSet<long>>();
@@ -40,9 +41,8 @@ namespace RomVaultCore.RvDB
                 long romVault = browser._directories[root].FirstChild;
                 if (includeToSort)
                 {
-                    for (int i = 0; i < browser.Root.Children; i += PageSize)
-                        foreach (var child in browser.ReadPage(browser.Root, i / PageSize, token))
-                            if (child.Offset != romVault) roots.Add(child.Offset);
+                    foreach (var destination in browser.RepairDestinations)
+                        roots.Add(destination.Offset);
                 }
 
                 long end = 0;

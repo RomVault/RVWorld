@@ -50,14 +50,15 @@ namespace RomVaultCore.RvDB
                         throw new InvalidDataException("Expected a complete selection under the RomVault root.");
 
                     var restore = new List<RvTreeRow>();
-                    foreach (RvFile node in reader.Branches.Values)
+                    foreach (var branch in reader.Branches)
                     {
+                        RvFile node = branch.Value;
                         if (node.Tree == null || node.FileType != FileType.Dir)
                             throw new InvalidDataException("Expected a cache tree directory.");
 
                         // Explicitly opening an unchecked branch is temporary.
                         // Preserve locks and the saved state of descendants.
-                        if (node.Tree.Checked == RvTreeRow.TreeSelect.UnSelected && (!repair || !node.IsInToSort))
+                        if (node.Tree.Checked == RvTreeRow.TreeSelect.UnSelected && reader.ExplicitSelection.Contains(branch.Key))
                         {
                             restore.Add(node.Tree);
                             node.Tree.SetChecked(RvTreeRow.TreeSelect.Selected, true);

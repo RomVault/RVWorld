@@ -31,6 +31,7 @@ namespace RomVaultCore.RvDB
         }
 
         public CacheEntry Root { get; }
+        public IReadOnlyList<CacheEntry> RepairDestinations { get; }
         public int DirectoryCount => _directories.Count;
 
         public CacheBrowser(string path, CancellationToken cancellation, IProgress<int> progress = null)
@@ -44,7 +45,9 @@ namespace RomVaultCore.RvDB
                 if (_reader.ReadInt32() != 3)
                     throw new InvalidDataException("Browsing requires a version 3 cache.");
 
-                Root = Index(0, -1, cancellation, progress);
+                var toSort = new List<CacheEntry>();
+                Root = Index(0, -1, cancellation, progress, toSort);
+                RepairDestinations = FindDestinations(toSort);
                 if (_reader.ReadUInt64() != DB.EndCacheMarker || _reader.BaseStream.Position != _reader.BaseStream.Length)
                     throw new InvalidDataException("Invalid end of cache.");
             }
@@ -55,6 +58,26 @@ namespace RomVaultCore.RvDB
             }
         }
 
+        // Mirror DB.UpdateFixToSortStatus and GetToSort* fallbacks. Only
+        // destinations have to participate even when the user omitted them.
+        private static IReadOnlyList<CacheEntry> FindDestinations(List<CacheEntry> roots)
+        {
+            const RvFile.ToSortDirType required = RvFile.ToSortDirType.ToSortPrimary | RvFile.ToSortDirType.ToSortCache;
+            bool legacy = !roots.Exists(entry => (entry.ToSort & required) == required);
+            var result = new List<CacheEntry>();
+            RvFile.ToSortDirType found = RvFile.ToSortDirType.None;
+            foreach (var entry in roots)
+            {
+                var roles = legacy ? entry.ToSort | entry.LegacyToSort : entry.ToSort;
+                if ((roles & ~found) == 0) continue;
+                result.Add(entry);
+                found |= roles;
+            }
+            if ((found & required) != required && roots.Count > 0 && !result.Contains(roots[0]))
+                result.Insert(0, roots[0]);
+            return result.AsReadOnly();
+        }
+
         private void CheckSnapshot()
         {
             var info = new FileInfo(_path);
@@ -62,7 +85,8 @@ namespace RomVaultCore.RvDB
                 throw new IOException("The cache changed. Reopen it before continuing.");
         }
 
-        private CacheEntry Index(int depth, long parent, CancellationToken cancellation, IProgress<int> progress)
+        private CacheEntry Index(int depth, long parent, CancellationToken cancellation, IProgress<int> progress,
+            List<CacheEntry> toSort = null)
         {
             cancellation.ThrowIfCancellationRequested();
             if (depth > 512)
@@ -92,6 +116,7 @@ namespace RomVaultCore.RvDB
                     pages.Add(_reader.BaseStream.Position);
                 }
                 CacheEntry child = Index(depth + 1, entry.Offset, cancellation, progress);
+                if (i > 0) toSort?.Add(child);
                 if (child.IsDirectory)
                 {
                     range.Files += child.Files;

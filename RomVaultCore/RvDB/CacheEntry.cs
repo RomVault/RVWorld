@@ -11,6 +11,8 @@ namespace RomVaultCore.RvDB
         private Flags _flags;
         internal object Generation;
         internal long Offset;
+        internal RvFile.ToSortDirType ToSort;
+        internal RvFile.ToSortDirType LegacyToSort;
         public string Name { get; private set; }
         public string FileName { get; private set; }
         public FileType Type { get; private set; }
@@ -99,9 +101,9 @@ namespace RomVaultCore.RvDB
             if (Has(Flags.ZipFileIndex)) reader.ReadInt32();
             if (Has(Flags.ZipFileHeader)) reader.ReadUInt64();
             if (Has(Flags.CHDVersion)) reader.ReadInt32();
-            if (Has(Flags.ToSortStatus)) reader.ReadByte();
+            if (Has(Flags.ToSortStatus)) ToSort = (RvFile.ToSortDirType)reader.ReadByte();
             if (Has(Flags.MIAStatus)) reader.ReadByte();
-            reader.ReadUInt32(); // file status
+            LegacyToSort = (RvFile.ToSortDirType)(reader.ReadUInt32() >> 30);
         }
     }
 }
