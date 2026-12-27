@@ -49,7 +49,10 @@ namespace RomVaultCore.RvDB
             _pTreeExpanded = value;
 
             if (!CoreActive)
+            {
                 CacheUpdate();
+                DesktopCache.Active?.RecordExpansion(_filePointer, value);
+            }
         }
 
         public TreeSelect Checked
@@ -67,8 +70,15 @@ namespace RomVaultCore.RvDB
 
         public void Write(BinaryWriter bw)
         {
-            _filePointer = bw.BaseStream.Position;
-            bw.Write(_pTreeExpanded);
+            // The live tree must retain its old offsets until publication.
+            bool expanded = _pTreeExpanded;
+            if (bw is DesktopCache.PageWriter writer)
+            {
+                if (writer.Pages != null && writer.Pages.Expansion.TryGetValue(_filePointer, out bool current))
+                    expanded = current;
+            }
+            else _filePointer = bw.BaseStream.Position;
+            bw.Write(expanded);
             bw.Write((byte)_pChecked);
         }
 
@@ -84,7 +94,8 @@ namespace RomVaultCore.RvDB
                 bwl = null;
                 return;
             }
-            fsl = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write);
+            DesktopCache.Active?.CheckSnapshot();
+            fsl = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write, FileShare.Read);
             bwl = new BinaryWriter(fsl, Encoding.UTF8, true);
         }
 
@@ -95,6 +106,7 @@ namespace RomVaultCore.RvDB
             bwl?.Dispose();
             fsl?.Close();
             fsl?.Dispose();
+            if (fsl != null) DesktopCache.Active?.AcceptTreeEdits();
             bwl = null;
             fsl = null;
         }
@@ -113,7 +125,8 @@ namespace RomVaultCore.RvDB
                 return;
             }
 
-            using (FileStream fs = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write))
+            DesktopCache.Active?.CheckSnapshot();
+            using (FileStream fs = new FileStream(Settings.rvSettings.CacheFile, FileMode.Open, FileAccess.Write, FileShare.Read))
             {
                 using (BinaryWriter bw = new BinaryWriter(fs, Encoding.UTF8, true))
                 {
@@ -127,6 +140,7 @@ namespace RomVaultCore.RvDB
 
                 fs.Close();
             }
+            DesktopCache.Active?.AcceptTreeEdits();
         }
     }
 }

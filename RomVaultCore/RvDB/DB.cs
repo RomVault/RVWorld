@@ -21,12 +21,13 @@ namespace RomVaultCore.RvDB
 
     public static class DB
     {
-        private const ulong EndCacheMarker = 0x15a600dda7;
+        internal const ulong EndCacheMarker = 0x15a600dda7;
 
         public static ThreadWorker ThWrk;
         public static long DivideProgress;
 
         public static RvFile DirRoot;
+        public static bool UsesFilePages => DesktopCache.Active != null;
 
         private static void OpenDefaultDB()
         {
@@ -56,6 +57,16 @@ namespace RomVaultCore.RvDB
 
         public static void Write()
         {
+            if (DirRoot is DesktopCache.BranchRoot)
+                return; // the paged session owns publication of the complete snapshot
+
+            if (DesktopCache.Active is DesktopCache desktop)
+            {
+                try { desktop.Save(DirRoot); }
+                catch (Exception ex) { ReportError.Show("Could not save the cache. " + ex.Message); }
+                return;
+            }
+
             string tname = Settings.rvSettings.CacheFile + "_tmp";
             if (File.Exists(tname))
             {
@@ -113,8 +124,27 @@ namespace RomVaultCore.RvDB
             File.Move(tname, Settings.rvSettings.CacheFile);
         }
 
+        public static void ReadForDesktop(ThreadWorker worker)
+        {
+            string path = Settings.rvSettings.CacheFile;
+            if (File.Exists(path) && !path.Contains("3_2.Cache"))
+            {
+                var root = DesktopCache.Load(path, worker);
+                if (root != null)
+                {
+                    DesktopCache.Active?.CloseSession();
+                    DirRoot = root;
+                    NormalizeToSortRoots();
+                    UpdateFixToSortStatus(root);
+                    return;
+                }
+            }
+            Read(worker);
+        }
+
         public static void Read(ThreadWorker thWrk)
         {
+            DesktopCache.Active?.CloseSession();
             ThWrk = thWrk;
             string cacheFilename = Settings.rvSettings.CacheFile;
             if (!File.Exists(cacheFilename))
@@ -162,13 +192,7 @@ namespace RomVaultCore.RvDB
                     }
                     DirRoot = new RvFile(br);
 
-                    // Only ToSort roots store filesystem paths. Child names can contain literal backslashes.
-                    for (int i = 1; i < DirRoot.ChildCount; i++)
-                    {
-                        RvFile root = DirRoot.Child(i);
-                        root.Name = RVIO.DirectoryPath.FromCache(root.Name);
-                        root.FileName = RVIO.DirectoryPath.FromCache(root.FileName);
-                    }
+                    NormalizeToSortRoots();
 
                     if ((DBVersion.VersionNow == 2 || DBVersion.VersionNow == 3) && Settings.rvSettings.CacheFile.Contains("3_2.Cache"))
                     {
@@ -196,7 +220,18 @@ namespace RomVaultCore.RvDB
             ThWrk = null;
         }
 
-        private static void UpdateFixToSortStatus(RvFile DirRoot)
+        internal static void NormalizeToSortRoots()
+        {
+            // Only ToSort roots store filesystem paths. Child names can contain literal backslashes.
+            for (int i = 1; i < DirRoot.ChildCount; i++)
+            {
+                RvFile root = DirRoot.Child(i);
+                root.Name = RVIO.DirectoryPath.FromCache(root.Name);
+                root.FileName = RVIO.DirectoryPath.FromCache(root.FileName);
+            }
+        }
+
+        internal static void UpdateFixToSortStatus(RvFile DirRoot)
         {
             for (int i = 0; i < DirRoot.ChildCount; i++)
             {

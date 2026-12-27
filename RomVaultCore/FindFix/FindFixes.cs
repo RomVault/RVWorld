@@ -31,6 +31,12 @@ namespace RomVaultCore.FindFix
 
         public static void ScanFiles(ThreadWorker thWrk)
         {
+            if (DesktopCache.Active is DesktopCache desktop)
+            {
+                desktop.FindFixes(thWrk);
+                return;
+            }
+
             try
             {
                 _thWrk = thWrk;
@@ -259,7 +265,7 @@ namespace RomVaultCore.FindFix
         {
             foreach (RvFile f in missingFiles)
             {
-                if (_thWrk.CancellationPending)
+                if (_thWrk?.CancellationPending == true)
                     return;
 
                 //first try and match on CRC

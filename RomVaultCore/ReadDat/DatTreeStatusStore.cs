@@ -73,10 +73,8 @@ namespace RomVaultCore.ReadDat
 
         public void PreStoreTreeValue(RvFile lDir)
         {
-            int dbIndex = 0;
-            while (dbIndex < lDir.ChildCount)
+            foreach (RvFile dbChild in lDir.Directories())
             {
-                RvFile dbChild = lDir.Child(dbIndex);
 
                 if (dbChild.Tree != null)
                 {
@@ -92,15 +90,12 @@ namespace RomVaultCore.ReadDat
                 if (dbChild?.FileType == FileType.Dir)
                     PreStoreTreeValue(dbChild);
 
-                dbIndex++;
             }
         }
         public void SetBackTreeValues(RvFile lDir, bool isCore)
         {
-            int dbIndex = 0;
-            while (dbIndex < lDir.ChildCount)
+            foreach (RvFile dbChild in lDir.Directories())
             {
-                RvFile dbChild = lDir.Child(dbIndex);
 
                 if (dbChild.Tree != null)
                 {
@@ -117,7 +112,6 @@ namespace RomVaultCore.ReadDat
                 if (dbChild?.FileType == FileType.Dir)
                     SetBackTreeValues(dbChild, isCore);
 
-                dbIndex++;
             }
         }
     }

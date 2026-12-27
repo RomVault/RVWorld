@@ -257,6 +257,12 @@ namespace RomVaultCore.ReadDat
             if (!tDir.IsDirectory)
                 return EFile.Delete;
 
+            // Removed DATs can change file metadata in place. Keep those
+            // edits resident until the replacement tree has been read.
+            if (tDir is CachedDirectory cached &&
+                cached.Dats?.Exists(dat => dat.Status == DatUpdateStatus.Delete) == true)
+                tDir.MakeEditable();
+
             // remove all DATStatus's here they will get set back correctly when adding dats back in below.
             dbDir.DatStatus = DatStatus.NotInDat;
             dbDir.MIAStatusClear(MIAStatus.MIAFromDat);
@@ -518,6 +524,7 @@ namespace RomVaultCore.ReadDat
         private static bool MergeInDat(RvFile dbDir, DatDir fileDir, RvDat thisRvDat, out RvDat conflict, bool checkOnly, out string errorMessage)
         {
             errorMessage = "";
+            if (!checkOnly) dbDir.MakeEditable();
 
             conflict = null;
             int dbDirChildCount = dbDir.ChildCount;
@@ -692,10 +699,8 @@ namespace RomVaultCore.ReadDat
                 dbDir.Tree = null;
             }
 
-            for (int i = 0; i < dbDir.ChildCount; i++)
-            {
-                RemoveOldTree(dbDir.Child(i));
-            }
+            foreach (RvFile child in dbDir.Directories())
+                RemoveOldTree(child);
         }
 
 

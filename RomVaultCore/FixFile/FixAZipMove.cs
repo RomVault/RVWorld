@@ -113,7 +113,7 @@ namespace RomVaultCore.FixFile
                     // check this for source and destination fix types, for a full match
                     if (usingFile.RepStatus != RepStatus.NeededForFix && usingFile.RepStatus != RepStatus.Delete) { found = false; break; }
                     // need to check that the files are an exact match
-                    if (!CheckFileMove(fixFile, usingFile)) { found = false; break; }
+                    if (DesktopCache.RepairPages.StillNeeded(usingFile, fixFile) || !CheckFileMove(fixFile, usingFile)) { found = false; break; }
                     sourceZipIndexTest++;
                 }
                 if (found)

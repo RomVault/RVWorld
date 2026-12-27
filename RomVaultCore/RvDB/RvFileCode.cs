@@ -141,8 +141,11 @@ namespace RomVaultCore.RvDB
 
         public void MarkAsMissing()
         {
-            for (int i = 0; i < ChildCount; i++)
+            var page = DesktopCache.RepairPages.BeginScan(this);
+            for (int i = 0; ; i++)
             {
+                page?.Advance(ref i);
+                if (i >= ChildCount) break;
                 RvFile dbChild = Child(i);
                 if (dbChild.FileRemove() == EFile.Delete)
                 {

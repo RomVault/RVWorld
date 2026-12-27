@@ -87,7 +87,7 @@ namespace RomVaultCore.FixFile.Utils
             if (fileOut.FileType != FileType.File)
                 return false;
 
-            if (RvFile.treeType(fileIn) == RvTreeRow.TreeSelect.Locked)
+            if (RvFile.treeType(fileIn) == RvTreeRow.TreeSelect.Locked || DesktopCache.RepairPages.StillNeeded(fileIn, fileOut))
                 return false;
 
             if (fileIn.RepStatus == RepStatus.NeededForFix || fileIn.RepStatus == RepStatus.MoveToSort || fileIn.RepStatus == RepStatus.Rename || fileIn.RepStatus == RepStatus.MoveToCorrupt)

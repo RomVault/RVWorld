@@ -13,12 +13,20 @@ namespace RomVaultAv.Models;
 /// </summary>
 public class RomNode
 {
-    public RomNode(RvFile rom)
+    private readonly RvFile _parent;
+    private readonly int _index;
+    private readonly string _prefix;
+
+    // DataGrid virtualizes the cells. Keep a location for off-screen rows
+    // so the grid itself never pins every member of a large archive.
+    public RomNode(RvFile parent, int index, string prefix)
     {
-        tFile = rom;
+        _parent = parent;
+        _index = index;
+        _prefix = prefix;
     }
 
-    public RvFile tFile { get; set; }
+    public RvFile tFile => _parent.Child(_index);
 
     public Bitmap? rGot { get; set; }
 
@@ -26,7 +34,7 @@ public class RomNode
     {
         get
         {
-            string fname = tFile.UiDisplayName;
+            string fname = _prefix + tFile.Name;
             if (!string.IsNullOrEmpty(tFile.FileName))
                 fname += " (Found: " + tFile.FileName + ")";
 

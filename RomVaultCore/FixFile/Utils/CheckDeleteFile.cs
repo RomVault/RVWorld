@@ -15,6 +15,9 @@ namespace RomVaultCore.FixFile.Utils
             // look at the directories childrens status's to figure out if the directory should be deleted.
             if (dirDeleteCheck.FileType == FileType.Dir)
             {
+                // Deferred siblings are absent from this window's counters.
+                if (DB.DirRoot is DesktopCache.BranchRoot root && root.Paged) return;
+
                 if (dirDeleteCheck.GotStatus != GotStatus.Got)
                     return;
 
