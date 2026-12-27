@@ -56,6 +56,9 @@ namespace RomVaultCore.RvDB
 
         public static void Write()
         {
+            if (DirRoot is CacheBrowser.BranchRoot)
+                return; // the paged session owns publication of the complete snapshot
+
             string tname = Settings.rvSettings.CacheFile + "_tmp";
             if (File.Exists(tname))
             {
@@ -162,13 +165,7 @@ namespace RomVaultCore.RvDB
                     }
                     DirRoot = new RvFile(br);
 
-                    // Only ToSort roots store filesystem paths. Child names can contain literal backslashes.
-                    for (int i = 1; i < DirRoot.ChildCount; i++)
-                    {
-                        RvFile root = DirRoot.Child(i);
-                        root.Name = RVIO.DirectoryPath.FromCache(root.Name);
-                        root.FileName = RVIO.DirectoryPath.FromCache(root.FileName);
-                    }
+                    NormalizeToSortRoots();
 
                     if ((DBVersion.VersionNow == 2 || DBVersion.VersionNow == 3) && Settings.rvSettings.CacheFile.Contains("3_2.Cache"))
                     {
@@ -196,7 +193,18 @@ namespace RomVaultCore.RvDB
             ThWrk = null;
         }
 
-        private static void UpdateFixToSortStatus(RvFile DirRoot)
+        internal static void NormalizeToSortRoots()
+        {
+            // Only ToSort roots store filesystem paths. Child names can contain literal backslashes.
+            for (int i = 1; i < DirRoot.ChildCount; i++)
+            {
+                RvFile root = DirRoot.Child(i);
+                root.Name = RVIO.DirectoryPath.FromCache(root.Name);
+                root.FileName = RVIO.DirectoryPath.FromCache(root.FileName);
+            }
+        }
+
+        internal static void UpdateFixToSortStatus(RvFile DirRoot)
         {
             for (int i = 0; i < DirRoot.ChildCount; i++)
             {

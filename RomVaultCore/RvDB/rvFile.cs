@@ -640,18 +640,25 @@ namespace RomVaultCore.RvDB
             count = (fFlags & FileFlags.HasChildren) > 0 ? br.ReadInt32() : 0;
             _children?.Clear();
 
+            // Sparse ancestors seek directly to selected children. The final
+            // offset resumes decoding at the parent's own trailing fields.
+            long[] offsets = (br as CacheBrowser.BranchReader)?.Children(this);
+            if (offsets != null) count = offsets.Length - 1;
+
             // 2024/08/03 - any item in ToSort should have a datStatus of InToSort
             // So force all root ToSort items to be InToSort, and then all there child items will now 
             // also be set to InToSort with the above code change.
 
             for (int i = 0; i < count; i++)
             {
+                if (offsets != null) br.BaseStream.Position = offsets[i];
                 if (baseDir && i > 0)
                     _datStatus = DatStatus.InToSort;
 
                 RvFile tChild = new RvFile(br, parentDirDats, this);
                 _children?.Add(tChild);
             }
+            if (offsets != null) br.BaseStream.Position = offsets[count];
             if (baseDir)
                 _datStatus = DatStatus.InDatCollect;
 
