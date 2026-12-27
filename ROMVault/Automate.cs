@@ -50,7 +50,7 @@ namespace ROMVault
                     return;
 
                 case AutoStat.FindFix:
-                    if (Program.frmMain.frmFindFixes.Cancelled)
+                    if (Program.frmMain.frmFindFixes.Cancelled || !RepairStatus.IsRepairStatusSet)
                     {
                         fixStat = AutoStat.Done;
                         return;
