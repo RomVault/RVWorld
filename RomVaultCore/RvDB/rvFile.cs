@@ -515,12 +515,13 @@ namespace RomVaultCore.RvDB
 
         public RvFile(BinaryReader br) : this(br, null, null, true) { }
 
-        internal RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, bool baseDir = false)
+        internal RvFile(BinaryReader br, List<RvDat> parentDirDats, RvFile parent, bool baseDir = false,
+            FileType? knownType = null, RepStatus? cachedStatus = null)
         {
             if (parent == null) // this is the top of the tree so set to FileType.Dir
                 FileType = FileType.Dir;
             else
-                FileType = (FileType)br.ReadByte();
+                FileType = knownType ?? (FileType)br.ReadByte();
 
             if (IsDirectory)
             {
@@ -664,8 +665,10 @@ namespace RomVaultCore.RvDB
                     sparse.DeferChild?.Invoke(this, parentDirDats) == true)
                     continue;
 
-                RvFile tChild = new RvFile(br, parentDirDats, this);
-                _children?.Add(tChild);
+                RvFile tChild = br is DesktopCache desktop
+                    ? desktop.ReadDirectoryOrFile((CachedDirectory)this, parentDirDats, i)
+                    : new RvFile(br, parentDirDats, this);
+                if (tChild != null) _children?.Add(tChild);
             }
             if (offsets != null) br.BaseStream.Position = offsets[count];
             if (baseDir)
@@ -701,7 +704,9 @@ namespace RomVaultCore.RvDB
                 FileStatusSet(FileStatus.HeaderFileTypeFromHeader);
 
 
-            RepStatusReset();
+            // The first pass already included these files in their ancestors' totals.
+            if (cachedStatus.HasValue) _repStatus = cachedStatus.Value;
+            else RepStatusReset();
         }
 
 
@@ -807,12 +812,19 @@ namespace RomVaultCore.RvDB
         public bool IsDirectory => FileType == FileType.Dir || FileType == FileType.Zip || FileType == FileType.SevenZip;
 
         public int DirDatCount => _dirDats.Count;
-        public int ChildCount => _children?.Count ?? 0;
+        public virtual int ChildCount => _children?.Count ?? 0;
 
 
-        public RvFile Child(int index)
+        public virtual RvFile Child(int index)
         {
             return _children[index];
+        }
+
+        internal virtual void MakeEditable() { }
+        internal void ReplaceChildren(List<RvFile> children)
+        {
+            _children.Clear();
+            _children.AddRange(children);
         }
 
         // The binary constructor already propagated the child's status.
@@ -833,6 +845,7 @@ namespace RomVaultCore.RvDB
         // This in time should become private
         public void ChildAdd(RvFile child, int index)
         {
+            MakeEditable();
             if (
                 FileType == FileType.Dir && child.FileType == FileType.FileZip ||
                 FileType == FileType.Zip && child.FileType != FileType.FileZip ||
@@ -850,6 +863,7 @@ namespace RomVaultCore.RvDB
         // This in time should become private
         public void ChildRemove(int index)
         {
+            MakeEditable();
             RepStatusUpTreeAddRemove(_children[index], -1);
             if (_children[index].Parent == this)
             {
@@ -861,11 +875,13 @@ namespace RomVaultCore.RvDB
 
         public int ChildNameSearch(FileType type, string name, out int index)
         {
+            MakeEditable();
             return StorageList.BinarySearch.ListSearch(_children, new RvFile(type) { Name = name }, RVSorters.CompareName, out index);
         }
 
         public int ChildNameSearch(RvFile lName, out int index)
         {
+            MakeEditable();
             return StorageList.BinarySearch.ListSearch(_children, lName, RVSorters.CompareName, out index);
         }
 
