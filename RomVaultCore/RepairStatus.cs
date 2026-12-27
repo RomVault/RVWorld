@@ -224,6 +224,7 @@ namespace RomVaultCore
         {
             if (isTreeClick && !IsRepairStatusSet)
                 return;
+            DesktopCache.Active?.ShowResults(null);
             ReportStatusReset(DB.DirRoot);
             IsRepairStatusSet = false;
         }

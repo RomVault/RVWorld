@@ -11,6 +11,7 @@ namespace RomVaultCore.RvDB
         internal sealed partial class RepairPages
         {
             private byte[] _status;
+            internal byte[] Results => _status;
             private int[] _next;
 
             private sealed class Member : RvFile

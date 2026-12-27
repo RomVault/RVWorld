@@ -64,7 +64,9 @@ namespace RomVaultCore.RvDB
                     for (int i = 0; i < run.Count; i++)
                     {
                         int ordinal = run.First + i;
-                        var status = (RepStatus)_initial[ordinal / ChunkSize][ordinal % ChunkSize];
+                        var status = (RepStatus)(_results?[ordinal] ?? 0);
+                        if (status == RepStatus.Error)
+                            status = (RepStatus)_initial[ordinal / ChunkSize][ordinal % ChunkSize];
                         _page[i] = new RvFile(reader, parent.Dats, parent, cachedStatus: status);
                     }
                     if (reader.BaseStream.Position != run.End)

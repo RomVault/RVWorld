@@ -63,9 +63,9 @@ public partial class RVTreeRowViewModel : ViewModelBase
 
         var row = new RVTreeRowViewModel(pTree, parent, owner);
 
-        for (int i = 0; i < pTree.ChildCount; i++)
+        foreach (RvFile directory in pTree.Directories())
         {
-            RVTreeRowViewModel? child = Create(pTree.Child(i), row, owner);
+            RVTreeRowViewModel? child = Create(directory, row, owner);
             if (child is not null)
                 row.Children.Add(child);
         }

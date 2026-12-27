@@ -823,6 +823,14 @@ namespace RomVaultCore.RvDB
             return _children[index];
         }
 
+        internal IReadOnlyList<RvFile> ResidentChildren => _children;
+        public IEnumerable<RvFile> Directories()
+        {
+            if (_children == null) yield break;
+            foreach (var child in _children)
+                if (child.IsDirectory) yield return child;
+        }
+
         internal virtual void MakeEditable() { }
         internal void ReplaceChildren(List<RvFile> children)
         {
@@ -916,7 +924,7 @@ namespace RomVaultCore.RvDB
         }
 
 
-        private void RepStatusUpTreeUpdate(RepStatus rStatOld, RepStatus rStatNew, MIAStatus mStat)
+        internal void RepStatusUpTreeUpdate(RepStatus rStatOld, RepStatus rStatNew, MIAStatus mStat)
         {
             DirStatus.RepStatusUpdate(rStatOld, rStatNew, mStat);
             Parent?.RepStatusUpTreeUpdate(rStatOld, rStatNew, mStat);

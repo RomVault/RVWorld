@@ -150,14 +150,9 @@ public partial class GameGridViewModel : ViewModelBase
         _gameGridColumnXPositions = new int[(int)RepStatus.EndValue];
         Settings? settings = Settings.rvSettings;
         string searchLowerCase = FilterText.ToLower();
-        int childCount = tDir.ChildCount;
-        var loaded = new List<GameNode>(childCount);
-        for (int i = 0; i < childCount; i++)
+        var loaded = new List<GameNode>();
+        foreach (RvFile tChildDir in tDir.Directories())
         {
-            RvFile tChildDir = tDir.Child(i);
-            if (!tChildDir.IsDirectory)
-                continue;
-
             if (FilterText.Length > 0 && !tChildDir.Name.ToLower().Contains(searchLowerCase))
                 continue;
 
