@@ -23,7 +23,7 @@ namespace RomVaultCore.RvDB
                 internal Folder Folder;
                 internal long Offset, End;
                 internal int First, Count;
-                internal bool Inspect;
+                internal bool Inspect, Archive, Game;
             }
 
             private readonly Dictionary<RvFile, Folder> _folders = new Dictionary<RvFile, Folder>();
@@ -66,7 +66,8 @@ namespace RomVaultCore.RvDB
                 _items.Add(new Item
                 {
                     Folder = folder, Offset = start, End = stream.Position,
-                    First = _files, Count = count,
+                    First = _files, Count = count, Archive = record.IsDirectory,
+                    Game = (record.FlagsRead & RvFile.FileFlags.HasGame) != 0,
                     Inspect = record.Got == GotStatus.Corrupt || !string.IsNullOrEmpty(record.FileName) ||
                         (record.Got == GotStatus.Got && record.Dat == DatStatus.InDatCollect && record.Repack)
                 });

@@ -892,6 +892,8 @@ namespace RomVaultCore.RvDB
 
 
         // this is called when adding/removing a child item to/from a directory
+        internal void DetachStatus(RvFile child) => RepStatusUpTreeAddRemove(child, -1);
+
         private void RepStatusUpTreeAddRemove(RvFile addRemoveItem, int addRemove)
         {
             // add the status of this child item.
