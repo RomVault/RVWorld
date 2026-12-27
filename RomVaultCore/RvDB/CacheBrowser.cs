@@ -10,7 +10,7 @@ namespace RomVaultCore.RvDB
     public sealed partial class CacheBrowser : IDisposable
     {
         public const int PageSize = 1024;
-        private readonly BinaryReader _reader;
+        private BinaryReader _reader;
         private readonly Dictionary<long, DirectoryRange> _directories = new Dictionary<long, DirectoryRange>();
         private string _path;
         private readonly DateTime _modified;
@@ -38,7 +38,7 @@ namespace RomVaultCore.RvDB
         {
             _path = Path.GetFullPath(path);
             _modified = File.GetLastWriteTimeUtc(_path);
-            _reader = new BinaryReader(new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 65536));
+            _reader = OpenReader();
             try
             {
                 _length = _reader.BaseStream.Length;
@@ -76,6 +76,12 @@ namespace RomVaultCore.RvDB
             if ((found & required) != required && roots.Count > 0 && !result.Contains(roots[0]))
                 result.Insert(0, roots[0]);
             return result.AsReadOnly();
+        }
+
+        private BinaryReader OpenReader()
+        {
+            return new BinaryReader(new FileStream(_path, FileMode.Open, FileAccess.Read,
+                FileShare.Read | FileShare.Delete, 65536));
         }
 
         private void CheckSnapshot()

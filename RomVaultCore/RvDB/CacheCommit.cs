@@ -59,9 +59,14 @@ namespace RomVaultCore.RvDB
                 }
                 token.ThrowIfCancellationRequested();
                 CheckSnapshot();
+                // Windows requires exclusive access to the replacement. Keep
+                // the validated offsets and reopen the published file by name.
+                next._reader.Dispose();
                 File.Replace(staging, _path, _path + "Backup");
                 next._path = _path;
                 Dispose();
+                next._reader = next.OpenReader();
+                next.CheckSnapshot();
                 return next;
             }
             catch
