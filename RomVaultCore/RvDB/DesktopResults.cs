@@ -13,6 +13,7 @@ namespace RomVaultCore.RvDB
         {
             if (results != null && results.Length != Files)
                 throw new InvalidDataException("The file list changed while matching.");
+            if (results == null) DiscardPlan();
             if (_results == results) return;
             ClosePages();
             UpdateTotals(DB.DirRoot, results);

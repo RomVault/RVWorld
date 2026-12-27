@@ -32,7 +32,8 @@ namespace RomVaultCore.RvDB
             private readonly Dictionary<RvFile, Folder> _folders = new Dictionary<RvFile, Folder>();
             private readonly List<Item> _items = new List<Item>();
             private readonly BranchReader _reader;
-            private readonly CancellationToken _token;
+            private CancellationToken _token;
+            internal void Resume(CancellationToken token) => _token = token;
             private readonly RepairRouting _routing = new RepairRouting();
             private int _files;
 

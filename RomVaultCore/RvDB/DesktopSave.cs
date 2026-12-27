@@ -46,6 +46,7 @@ namespace RomVaultCore.RvDB
 
                 token.ThrowIfCancellationRequested();
                 CheckSnapshot();
+                DiscardPlan();
                 ClosePages();
                 File.Replace(staging, _path, _path + "Backup");
                 next.Cache._path = _path;

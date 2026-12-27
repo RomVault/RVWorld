@@ -59,6 +59,12 @@ namespace RomVaultCore.RvDB
             }
         }
 
+        internal void Close()
+        {
+            DiscardPlan();
+            ClosePages();
+        }
+
         internal void ClosePages()
         {
             lock (_page)

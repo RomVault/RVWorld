@@ -17,12 +17,17 @@ namespace RomVaultCore.RvDB
         private readonly CancellationToken _token;
         private readonly IProgress<string> _progress;
         private string _error;
+        private readonly RvFile _previous = DB.DirRoot;
+        private readonly ThreadWorker _owner;
 
-        internal CacheOperation(CancellationToken token, IProgress<string> progress)
+        internal CacheOperation(CancellationToken token, IProgress<string> progress) : this(token, progress, null) { }
+
+        internal CacheOperation(CancellationToken token, IProgress<string> progress, ThreadWorker owner)
         {
-            if (DB.DirRoot != null || DB.ThWrk != null || FileScanning.StartAt != null)
+            if ((_previous != null && (owner == null || !(_previous is CachedDirectory))) || DB.ThWrk != null || FileScanning.StartAt != null)
                 throw new InvalidOperationException("Another database is already active.");
 
+            _owner = owner;
             _token = token;
             _progress = progress;
             RepairStatus.InitStatusCheck();
@@ -59,6 +64,8 @@ namespace RomVaultCore.RvDB
             var timer = System.Diagnostics.Stopwatch.StartNew();
             worker.wReport = message =>
             {
+                if (message is bgwShowFix || message is bgwShowFixError || message is bgwProgress)
+                    _owner?.Report(message);
                 if (message is bgwShowError error)
                     Fail(error.filename + " " + error.error);
                 if (message is bgwTextError textError)
@@ -89,7 +96,8 @@ namespace RomVaultCore.RvDB
 
         public void Dispose()
         {
-            DB.DirRoot = null;
+            DB.DirRoot = _previous;
+            FileScanning.StartAt = null;
             DB.ThWrk = null;
             ClearPartial.checkGroups.Clear();
             FileScanning.EScanLevel = _level;

@@ -28,6 +28,13 @@ namespace RomVaultCore.RvDB
             internal int ExpectedCount => _starts.Count;
             internal readonly SortedDictionary<long, RvFile> Branches = new SortedDictionary<long, RvFile>();
 
+            internal BranchReader(string path, CancellationToken token)
+                : base(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 131072))
+            {
+                _token = token;
+                if (ReadInt32() != DBVersion.Version) throw new InvalidDataException("Invalid cache version.");
+            }
+
             internal BranchReader(CacheBrowser browser, IEnumerable<CacheEntry> selection,
                 bool includeToSort, CancellationToken token)
                 : base(browser._reader.BaseStream, Encoding.UTF8, true)
@@ -94,6 +101,8 @@ namespace RomVaultCore.RvDB
                 if (!node.IsDirectory) return null;
 
                 long position = BaseStream.Position;
+                if (_starts.Count == 0 && node.Parent != null && node.Parent.Parent == null)
+                    Branches.Add(position, node);
                 if (_starts.TryGetValue(position, out long offset))
                     Branches.Add(offset, node);
 
