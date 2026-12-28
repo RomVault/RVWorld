@@ -1232,14 +1232,14 @@ namespace ROMVault
         {
             ctrRvTree.Refresh();
 
-            grdGame.ClearGameGrid();
-
             if (cf == null)
             {
+                grdGame.ClearGameGrid();
                 return;
             }
 
             ucDatInfo.UpdateDatMetaData(cf);
+            // UpdateGameGrid clears the previous selection while callbacks are suppressed.
             grdGame.UpdateGameGrid(cf);
         }
 
