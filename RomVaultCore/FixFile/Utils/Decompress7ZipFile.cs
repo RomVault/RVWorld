@@ -65,6 +65,16 @@ namespace RomVaultCore.FixFile.Utils
 
             cacheDir.ChildAdd(outDir);
 
+            // Database order can differ from archive order. Keep the first child for each index.
+            RvFile[] filesByIndex = new RvFile[sevenZipFileCaching.LocalFilesCount];
+            for (int j = 0; j < db7zFile.ChildCount; j++)
+            {
+                RvFile child = db7zFile.Child(j);
+                int index = child.ZipFileIndex;
+                if (index >= 0 && index < filesByIndex.Length && filesByIndex[index] == null)
+                    filesByIndex[index] = child;
+            }
+
             for (int i = 0; i < sevenZipFileCaching.LocalFilesCount; i++)
             {
                 var fileHeader = sevenZipFileCaching.GetFileHeader(i);
@@ -73,15 +83,7 @@ namespace RomVaultCore.FixFile.Utils
                 if (fileHeader.UncompressedSize == 0)
                     continue;
 
-                RvFile thisFile = null;
-                for (int j = 0; j < db7zFile.ChildCount; j++)
-                {
-                    if (db7zFile.Child(j).ZipFileIndex != i)
-                        continue;
-                    thisFile = db7zFile.Child(j);
-                    break;
-                }
-
+                RvFile thisFile = filesByIndex[i];
                 if (thisFile == null)
                 {
                     error = "Error opening 7zip file for caching";
