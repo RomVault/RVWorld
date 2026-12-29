@@ -31,26 +31,10 @@
         <KeyBinding Gesture="F12" Command="{Binding TopMenu.AboutCommand}"/>
     </Window.KeyBindings>
     <Window.Styles>
-
-
-
-
-        <!-- Thin the tree rows.
-        TreeViewItem itself floors at 32px via the TreeViewItemMinHeight
-        resource (its own Padding is already 0). But the real floor turned
-        out to be the CheckBox in the row template: Fluent's CheckBox
-        template has an inner Grid hardcoded to
-        Height="{DynamicResource CheckBoxMinHeight}" (also 32) - a resource
-        binding, not a TemplateBinding, so setting CheckBox.MinHeight/
-        Padding directly (tried first) has no effect. Overriding
-        CheckBoxMinHeight down in TreeView.Resources below is what actually
-        shrinks it, scoped to just this tree's checkboxes. -->
         <Style Selector="TreeViewItem">
             <Setter Property="MinHeight" Value="10"/>
             <Setter Property="Padding" Value="2,0"/>
         </Style>
-
-
     </Window.Styles>
 
 
@@ -58,7 +42,7 @@
         <ContentControl DockPanel.Dock="Top" Content="{Binding TopMenu}"/>
 
 
-        <Grid RowDefinitions="160,*" ColumnSpacing="6" RowSpacing="6">
+        <Grid RowDefinitions="160,*" RowSpacing="6">
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="80"/>
@@ -85,7 +69,7 @@
                 <ContentControl Grid.Column="1" Grid.Row="0" Content="{Binding Filter}"/>
             </Grid>
 
-            <Grid Grid.Column="3" Grid.Row="1" ColumnDefinitions="*" ColumnSpacing="6">
+            <Grid Grid.Column="3" Grid.Row="1" ColumnDefinitions="*">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" MinHeight="80"/>
                     <RowDefinition Height="6"/>

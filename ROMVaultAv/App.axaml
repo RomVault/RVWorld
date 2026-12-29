@@ -58,6 +58,9 @@
         <Style Selector="DataGridCell">
             <Setter Property="FontSize" Value="{Binding $parent[DataGrid].FontSize}"/>
         </Style>
+        <Style Selector="DataGrid.fullRowSelection DataGridCell:focus /template/ Grid#FocusVisual">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
 
         <!-- DataGrid column header with a compact (8px) sort-arrow area, so
              more of the column width is available for the header text. -->

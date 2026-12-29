@@ -1,8 +1,10 @@
-﻿using RomVaultAv.Models;
+﻿using RomVaultAv.Helper;
+using RomVaultAv.Models;
 using RomVaultCore;
 using RomVaultCore.RvDB;
 using System;
 using System.Collections.Generic;
+using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace RomVaultAv.ViewModels;
@@ -36,6 +38,8 @@ public partial class GameGridViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool HasDescription { get; set; }
+
+    public DataGridLength TypeColumnWidth { get; private set; } = new(50);
 
     /// <summary>
     /// Row currently selected in the grid (two-way bound to DataGrid.SelectedItem).
@@ -146,6 +150,7 @@ public partial class GameGridViewModel : ViewModelBase
     {
         CurrentDir = tDir;
         bool hasDescription = false;
+        bool wideTypeColumn = false;
 
         _gameGridColumnXPositions = new int[(int)RepStatus.EndValue];
         Settings? settings = Settings.rvSettings;
@@ -163,6 +168,12 @@ public partial class GameGridViewModel : ViewModelBase
 
             if (!ShowGame(tChildDir, settings))
                 continue;
+
+            if (!wideTypeColumn)
+            {
+                (string? dat, string? actual) = GameTypeIcons.GetNames(tChildDir);
+                wideTypeColumn = dat != null && actual != null && dat != actual;
+            }
 
             loaded.Add(new GameNode(tChildDir));
 
@@ -200,6 +211,8 @@ public partial class GameGridViewModel : ViewModelBase
         }
 
         HasDescription = hasDescription;
+        TypeColumnWidth = new DataGridLength(wideTypeColumn ? 100 : 50);
+        OnPropertyChanged(nameof(TypeColumnWidth));
 
         Games.Reset(loaded);
     }

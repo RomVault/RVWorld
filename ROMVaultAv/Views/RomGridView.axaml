@@ -14,20 +14,17 @@
 
     <DataGrid ItemsSource="{Binding Roms}"
               x:Name="RomsGrid"
+              Classes="fullRowSelection"
               x:CompileBindings="False"
               AutoGenerateColumns="False"
               CanUserResizeColumns="True"
               IsReadOnly="True"
               GridLinesVisibility="All"
               SelectionMode="Single"
+              SelectionChanged="RomsGrid_SelectionChanged"
               RowHeight="18"
               ColumnHeaderHeight="25"
               Margin="0,0,0,0">
-        <DataGrid.ContextMenu>
-            <ContextMenu Opening="ContextMenu_Opening">
-                <MenuItem Header="Open Dir" Click="OpenDir_Click"/>
-            </ContextMenu>
-        </DataGrid.ContextMenu>
         <DataGrid.Styles>
             <Style Selector="DataGridRow">
                 <Setter Property="Background" Value="{Binding BgBrush}"/>
@@ -42,7 +39,7 @@
             </Style>
         </DataGrid.Styles>
         <DataGrid.Columns>
-            <DataGridTemplateColumn Header="Got" Width="65">
+            <DataGridTemplateColumn Header="Got" Width="65" CanUserResize="False">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                         <controls:RomTypeCell Node="{Binding}"/>
@@ -50,7 +47,7 @@
                 </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
             <DataGridTextColumn Header="ROM (File)" Binding="{Binding rName}" Width="150"/>
-            <DataGridTextColumn Header="Merge" Binding="{Binding rMerge}" Width="60"/>
+            <DataGridTextColumn Header="Merge" Binding="{Binding rMerge}" Width="60" IsVisible="{Binding HasMergeValues}"/>
             <DataGridTextColumn Header="Size" Binding="{Binding rSize}" Width="60" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
             <DataGridTextColumn Header="CRC32" Binding="{Binding rCRC32}" Width="175" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
             <DataGridTextColumn Header="SHA1" Binding="{Binding rSHA1}" Width="150" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>

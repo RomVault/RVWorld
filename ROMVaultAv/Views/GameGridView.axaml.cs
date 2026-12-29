@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -13,6 +14,8 @@ public partial class GameGridView : UserControl
     {
         InitializeComponent();
 
+        GamesGrid.Columns[0].Bind(DataGridColumn.WidthProperty,
+            new Binding("DataContext.TypeColumnWidth") { Source = this, Mode = BindingMode.OneWay });
         AddHandler(PointerPressedEvent, OnPointerPressedPreview, RoutingStrategies.Tunnel);
     }
 

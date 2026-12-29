@@ -14,6 +14,7 @@
 
     <DataGrid ItemsSource="{Binding Games}"
               x:Name="GamesGrid"
+              Classes="fullRowSelection"
               x:CompileBindings="False"
               SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
               AutoGenerateColumns="False"
@@ -28,13 +29,15 @@
                 <Setter Property="Background" Value="{Binding BgBrush}"/>
                 <Setter Property="Foreground" Value="{Binding FgBrush}"/>
             </Style>
-            <!-- Keep the node color visible when the row is selected. -->
-            <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-                <Setter Property="Fill" Value="{Binding BgBrush}"/>
-                <Setter Property="Opacity" Value="1"/>
-            </Style>
             <Style Selector="DataGridCell">
                 <Setter Property="Background" Value="Transparent"/>
+            </Style>
+            <Style Selector="DataGridCell.typeCell">
+                <Setter Property="Background" Value="{Binding BgBrush}"/>
+            </Style>
+            <Style Selector="DataGridCell.statusCell">
+                <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
             </Style>
             <Style Selector="DataGridCell.monospace">
                 <Setter Property="MinHeight" Value="0"/>
@@ -42,7 +45,7 @@
             </Style>
         </DataGrid.Styles>
         <DataGrid.Columns>
-            <DataGridTemplateColumn Header="Type" Width="100">
+            <DataGridTemplateColumn Header="Type" Width="50" CanUserResize="False" CellStyleClasses="typeCell">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                         <controls:GameTypeCell Node="{Binding}"/>
@@ -52,7 +55,7 @@
             <DataGridTextColumn Header="Game (Directory /Zip)" Binding="{Binding gName}" Width="200"/>
             <DataGridTextColumn Header="Description" Binding="{Binding gDescription}" Width="300" IsVisible="{Binding HasDescription}"/>
             <DataGridTextColumn Header="Modified" Binding="{Binding gDate}" Width="200" FontFamily="Consolas, Menlo, DejaVu Sans Mono" CellStyleClasses="monospace"/>
-            <DataGridTemplateColumn Header="Status" Width="*">
+            <DataGridTemplateColumn Header="Status" Width="*" CellStyleClasses="statusCell">
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                         <controls:GameStatusCell Node="{Binding}"/>

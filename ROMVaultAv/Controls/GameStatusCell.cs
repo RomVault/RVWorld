@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.VisualTree;
 using RomVaultAv.Helper;
 using RomVaultAv.Models;
 using RomVaultAv.ViewModels;
@@ -27,46 +26,22 @@ namespace RomVaultAv.Controls
 
         static GameStatusCell()
         {
-            // Repaint whenever the bound node or inherited font size changes.
-            AffectsRender<GameStatusCell>(NodeProperty, TextElement.FontSizeProperty);
-        }
-
-        public GameStatusCell()
-        {
-            // Background and text colours come from the theme.
-            ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+            AffectsRender<GameStatusCell>(NodeProperty, TextElement.FontSizeProperty, TextElement.ForegroundProperty);
         }
 
         public override void Render(DrawingContext context) => DrawCell(context);
-
-        /// <summary>
-        /// Use the grid's visible background, or the shared theme region background when it is transparent.
-        /// </summary>
-        private IBrush GridBackground()
-        {
-            IBrush? gridBrush = this.FindAncestorOfType<DataGrid>()?.Background;
-            if (gridBrush is not null && !(gridBrush is ISolidColorBrush solid && solid.Color.A == 0))
-                return gridBrush;
-
-            return ThemeBrush("SystemRegionBrush", Brushes.White);
-        }
-
-        private IBrush ThemeBrush(string key, IBrush fallback) =>
-            this.TryFindResource(key, ActualThemeVariant, out object? value) && value is IBrush brush ? brush : fallback;
 
         /// <summary>
         /// *** Edit your custom drawing here. ***
         /// </summary>
         private void DrawCell(DrawingContext context)
         {
-            context.FillRectangle(GridBackground(), new Rect(Bounds.Size));
-
             GameNode? node = Node;
             if (node is null)
                 return;
             RvFile tRvDir = node.gFile;
 
-            IBrush textBrush = ThemeBrush("SystemControlForegroundBaseHighBrush", Brushes.Black);
+            IBrush textBrush = TextElement.GetForeground(this) ?? Brushes.Black;
 
             //Font drawFont = new Font("Arial", 9);
 

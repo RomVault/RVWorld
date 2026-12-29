@@ -22,6 +22,7 @@ public partial class MainWindowView : Window
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
-        Environment.Exit(0);
+        if (!Design.IsDesignMode)
+            Environment.Exit(0);
     }
 }

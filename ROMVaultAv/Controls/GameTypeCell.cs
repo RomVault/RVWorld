@@ -4,9 +4,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using RomVaultAv.Helper;
 using RomVaultAv.Models;
-using Compress.StructuredZip;
 using RomVaultCore.RvDB;
-using SkiaSharp;
 using System.Diagnostics;
 
 namespace RomVaultAv.Controls
@@ -48,15 +46,7 @@ namespace RomVaultAv.Controls
             Rect bounds = new(Bounds.Size);
             int width = (int)bounds.Width;
 
-
-            string? bitmapNameDat = null;
-            if (tRvDir.DatStatus != DatStatus.NotInDat && tRvDir.DatStatus != DatStatus.InToSort)
-                bitmapNameDat = GetBitmapFromType(tRvDir.FileType, tRvDir.ZipDatStruct);
-
-            string? bitmapName = null;
-            if (tRvDir.GotStatus != GotStatus.NotGot)
-                bitmapName = GetBitmapFromType(tRvDir.FileType, tRvDir.ZipStruct);
-
+            (string? bitmapNameDat, string? bitmapName) = GameTypeIcons.GetNames(tRvDir);
 
             int bm0 = -1;
             int bm1 = -1;
@@ -122,35 +112,6 @@ namespace RomVaultAv.Controls
                 double xSize = bm.Size.Width / bm.Size.Height * 18;
                 context.DrawImage(bm, new Rect(0, 0, bm.Size.Width, bm.Size.Height), new Rect((bm2 - (xSize / 2)), 7, xSize, 18));
             }
-        }
-
-
-
-
-        private static string? GetBitmapFromType(FileType ft, ZipStructure zs)
-        {
-            switch (ft)
-            {
-                case FileType.Zip:
-                    if (zs == ZipStructure.None) { return "Zip"; }
-                    if (zs == ZipStructure.ZipTrrnt) { return "ZipTrrnt"; }
-                    if (zs == ZipStructure.ZipTDC) { return "ZipTDC"; }
-                    if (zs == ZipStructure.ZipZSTD) { return "ZipZSTD"; }
-                    if (zs == ZipStructure.ZipDTD) { return "ZipDTD"; }
-                    if (zs == ZipStructure.ZipDTZ) { return "ZipDTZ"; }
-                    return null;
-                case FileType.SevenZip:
-                    if (zs == ZipStructure.None) { return "SevenZip"; }
-                    if (zs == ZipStructure.SevenZipTrrnt) { return "SevenZipTrrnt"; }
-                    if (zs == ZipStructure.SevenZipSLZMA) { return "SevenZipSLZMA"; }
-                    if (zs == ZipStructure.SevenZipNLZMA) { return "SevenZipNLZMA"; }
-                    if (zs == ZipStructure.SevenZipSZSTD) { return "SevenZipSZSTD"; }
-                    if (zs == ZipStructure.SevenZipNZSTD) { return "SevenZipNZSTD"; }
-                    return null;
-                case FileType.Dir:
-                    return "Dir";
-            }
-            return null;
         }
     }
 }
