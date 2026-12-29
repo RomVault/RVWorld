@@ -3,8 +3,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <AssemblyVersion>4.0.0.1</AssemblyVersion>
-    <FileVersion>4.0.0.1</FileVersion>
+    <AssemblyVersion>4.0.0.2</AssemblyVersion>
+    <FileVersion>4.0.0.2</FileVersion>
     <Configurations>Debug;Release;DebugProd;ReleaseProd</Configurations>
     <ApplicationIcon>Assets\chip.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>

@@ -8,7 +8,8 @@
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
              x:DataType="vm:RVTreeViewModel"
              x:Class="RomVaultAv.Views.RVTreeView"
-             x:Name="Root">
+             x:Name="Root"
+             Background="{DynamicResource SystemRegionBrush}">
 
     <TreeView ItemsSource="{Binding Children}" SelectionChanged="TreeView_SelectionChanged"
               SelectedItem="{Binding SelectedNode, Mode=TwoWay}"

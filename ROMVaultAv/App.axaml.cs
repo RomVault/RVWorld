@@ -70,10 +70,15 @@ namespace RomVaultAv
             RomVaultCore.Settings.readSettings += Extensions.ExtHelper.readSettings;
             RomVaultCore.Settings.writeSettings +=  Extensions.ExtHelper.writeSettings;
 
+
+            RomVaultCore.ReportError.ErrorForm += Helper.ErrorDialogs.ShowErrorForm;
+            RomVaultCore.ReportError.Dialog += Helper.ErrorDialogs.ShowDialog;
+
+            RomVaultCore.ReportError.SendErrorMessageExternalLink += Extensions.ExtHelper.SendErrorMessage;
             // MIA add-in hooks (as in the WinForms Program.Main): report found MIA files, and re-apply MIA after a DAT update.
             RomVaultCore.RvDB.RvFile.sendMIA += Extensions.MIA.SendMIAFound;
             RomVaultCore.ReadDat.DatUpdate.UpdateMIAExternal += Extensions.MIA.UpdateMIA;
-            RomVaultCore.ReportError.SendErrorMessageExternalLink += Extensions.ExtHelper.SendErrorMessage;
+
             SettingsViewModel.KeyValidator = Extensions.ExtHelper.ValidateKey;
 
             try

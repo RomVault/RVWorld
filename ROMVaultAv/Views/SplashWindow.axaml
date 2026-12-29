@@ -22,7 +22,7 @@
     </Design.DataContext>
 
     <!-- The whole splash fades in and out (like the original form's Opacity), so it lives on one panel over a transparent window. -->
-    <Canvas x:Name="SplashRoot" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" Opacity="0">
+    <Canvas x:Name="SplashRoot" Background="{DynamicResource SplashBackgroundBrush}" Opacity="0">
         <Image Canvas.Left="0" Canvas.Top="0" Width="465" Height="110" Stretch="None"
                Source="avares://RomVaultAv/Assets/SplashBackground.png"/>
 

@@ -16,8 +16,8 @@
         <vm:IconKeyViewModel/>
     </Design.DataContext>
 
-    <!-- Translucent tint over the opaque window background, like the original's darker form background. -->
-    <Border Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+    <!-- Retain the darker form tint in dark mode. -->
+    <Border Background="{DynamicResource IconKeyTintBrush}">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <ItemsControl ItemsSource="{Binding Sections}" Margin="6,4,6,6">
             <ItemsControl.ItemTemplate>

@@ -106,7 +106,7 @@ namespace ROMVault
             frmMain = new FrmMain();
             Application.Run(frmMain);
 
-            RomVaultCore.ReportError.Close();
+            ReportError.Close();
         }
 
         public static void ShowErrorForm(string message)

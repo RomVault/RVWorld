@@ -6,7 +6,8 @@
              xmlns:controls="clr-namespace:RomVaultAv.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:GameGridViewModel"
-             x:Class="RomVaultAv.Views.GameGridView">
+             x:Class="RomVaultAv.Views.GameGridView"
+             Background="{DynamicResource SystemRegionBrush}">
     <Design.DataContext>
         <vm:GameGridViewModel/>
     </Design.DataContext>
@@ -15,7 +16,6 @@
               x:Name="GamesGrid"
               x:CompileBindings="False"
               SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
-              Background="Transparent"
               AutoGenerateColumns="False"
               CanUserResizeColumns="True"
               IsReadOnly="True"

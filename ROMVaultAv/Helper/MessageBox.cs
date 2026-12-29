@@ -35,6 +35,7 @@ namespace RomVaultAv.Helper
                 SizeToContent = SizeToContent.WidthAndHeight,
                 CanResize = false,
                 ShowInTaskbar = false,
+                Topmost = owner.Topmost,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 MinWidth = 300,
                 MaxWidth = 600,

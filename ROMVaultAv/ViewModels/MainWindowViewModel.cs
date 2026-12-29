@@ -45,7 +45,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// While a job is running, periodically refreshes the tree, game grid and DAT info (FrmMain.timer1).
     /// </summary>
-    private readonly DispatcherTimer _workingTimer = new() { Interval = TimeSpan.FromMilliseconds(2000) };
+    private readonly DispatcherTimer _workingTimer = new() { Interval = TimeSpan.FromMilliseconds(20000) };
 
     /// <summary>
     /// Root nodes of the check-box tree.

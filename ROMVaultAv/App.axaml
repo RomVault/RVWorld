@@ -19,11 +19,19 @@
             <!-- Shared panel background and info panel borders. -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F0F0F0"/>
+                    <SolidColorBrush x:Key="DataGridSurfaceBrush" Color="{DynamicResource SystemRegionColor}"/>
+                    <SolidColorBrush x:Key="SplashBackgroundBrush" Color="#F0F0F0"/>
+                    <SolidColorBrush x:Key="IconKeyTintBrush" Color="Transparent"/>
                     <SolidColorBrush x:Key="InfoBorderBrush" Color="#404040"/>
-                    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#F0F0F0"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="SystemRegionBrush" Color="#1A1A1A"/>
+                    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#1A1A1A"/>
+                    <SolidColorBrush x:Key="DataGridSurfaceBrush" Color="Transparent"/>
+                    <SolidColorBrush x:Key="SplashBackgroundBrush" Color="{DynamicResource SystemAltHighColor}"/>
+                    <SolidColorBrush x:Key="IconKeyTintBrush" Color="{DynamicResource SystemBaseLowColor}"/>
                     <SolidColorBrush x:Key="InfoBorderBrush" Color="#606060"/>
                     <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#282828"/>
                 </ResourceDictionary>
@@ -39,7 +47,11 @@
         </FluentTheme>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
 
+        <Style Selector="Window">
+            <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}"/>
+        </Style>
         <Style Selector="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource DataGridSurfaceBrush}"/>
             <Setter Property="FontSize" Value="12"/>
         </Style>
         <!-- The Fluent cell theme overrides inherited font sizes. -->

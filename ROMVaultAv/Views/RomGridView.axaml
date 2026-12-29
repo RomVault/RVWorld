@@ -6,7 +6,8 @@
              xmlns:controls="clr-namespace:RomVaultAv.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:RomGridViewModel"
-             x:Class="RomVaultAv.Views.RomGridView">
+             x:Class="RomVaultAv.Views.RomGridView"
+             Background="{DynamicResource SystemRegionBrush}">
     <Design.DataContext>
         <vm:RomGridViewModel/>
     </Design.DataContext>
