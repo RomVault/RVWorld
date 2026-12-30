@@ -14,7 +14,7 @@ namespace RomVaultAv.ViewModels;
 /// </summary>
 public sealed class RowDoubleClickEventArgs : EventArgs
 {
-    public RowDoubleClickEventArgs(RvFile file, bool isRightButton)
+    public RowDoubleClickEventArgs(RvFile? file, bool isRightButton)
     {
         File = file;
         IsRightButton = isRightButton;
@@ -24,7 +24,7 @@ public sealed class RowDoubleClickEventArgs : EventArgs
     /// Left double-click: the clicked row's file.
     /// Right double-click: the directory the grid is showing (it can be anywhere in the grid).
     /// </summary>
-    public RvFile File { get; }
+    public RvFile? File { get; }
 
     /// <summary>True for a right double-click, false for a left double-click.</summary>
     public bool IsRightButton { get; }
@@ -66,7 +66,7 @@ public partial class GameGridViewModel : ViewModelBase
 
     public event EventHandler<RowDoubleClickEventArgs>? RowDoubleClicked;
 
-    public void OnRowDoubleClicked(RvFile gChild, bool isRightButton)
+    public void OnRowDoubleClicked(RvFile? gChild, bool isRightButton)
     {
         RowDoubleClicked?.Invoke(this, new RowDoubleClickEventArgs(gChild, isRightButton));
     }
@@ -76,10 +76,7 @@ public partial class GameGridViewModel : ViewModelBase
     /// </summary>
     public void OnGridRightDoubleClicked()
     {
-        if (CurrentDir is RvFile dir)
-        {
-            OnRowDoubleClicked(dir, true);
-        }
+        OnRowDoubleClicked(CurrentDir, true);
     }
 
     /// <summary>The directory whose children the grid is showing.</summary>
