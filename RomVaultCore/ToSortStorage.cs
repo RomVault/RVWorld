@@ -1,0 +1,55 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Xml.Serialization;
+
+namespace RomVaultCore
+{
+    public sealed class ToSortStorage
+    {
+        public const string MarkerName = ".romvault-volume";
+
+        [XmlAttribute] public string DirectoryPath;
+        [XmlAttribute] public string Share;
+        [XmlAttribute] public string MarkerPath;
+        [XmlAttribute] public string MarkerId;
+
+        public static ToSortStorage Find(string path)
+        {
+            string fullPath = Path.GetFullPath(path);
+            StringComparison comparison = RVIO.Unix.IsUnix ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            return Settings.rvSettings.ToSortStorage.FirstOrDefault(s => string.Equals(s.DirectoryPath, fullPath, comparison));
+        }
+
+        public static Action Watch(string path)
+        {
+            string fullPath = Path.GetFullPath(path);
+            ToSortStorage expected = Find(fullPath);
+            if (expected?.MarkerPath == null)
+                return null;
+
+            void Verify()
+            {
+                if (!Directory.Exists(fullPath))
+                    throw new IOException("The protected ToSort directory is unavailable.");
+                if (ReadMarker(expected.MarkerPath) != expected.MarkerId)
+                    throw new IOException("The storage marker belongs to a different volume.");
+            }
+
+            Verify();
+            return Verify;
+        }
+
+        private static string ReadMarker(string path)
+        {
+            using (var stream = File.OpenRead(path))
+            using (var reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                if (stream.Length <= 128 && Guid.TryParse(reader.ReadToEnd(), out Guid id) && id != Guid.Empty)
+                    return id.ToString("D");
+            }
+            throw new IOException("Invalid .romvault-volume file. Expected a single UUID.");
+        }
+    }
+}
