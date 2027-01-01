@@ -1,6 +1,6 @@
 ﻿using Compress.StructuredZip;
 using SortMethods;
-using StorageList;
+using System;
 using System.Collections.Generic;
 
 namespace FileScanner;
@@ -77,31 +77,56 @@ public class ScannedFile
     {
         if (FileType == FileType.Dir)
         {
-            _scannedFiles.Sort(CompareNameDir);
+            if (Count < 32)
+            {
+                _scannedFiles.Sort(CompareNameDir);
+                return;
+            }
+
+            // Match DirectoryNameCompareCase, but lowercase each name only once.
+            var names = new (ScannedFile File, string Key)[Count];
+            for (int i = 0; i < names.Length; i++)
+                names[i] = (this[i], this[i].Name.ToLower());
+
+            Array.Sort(names, (a, b) =>
+            {
+                int result = string.CompareOrdinal(a.Key, b.Key);
+                return result != 0 ? result : string.CompareOrdinal(a.File.Name, b.File.Name);
+            });
+            for (int i = 0; i < names.Length; i++)
+                _scannedFiles[i] = names[i].File;
             return;
         }
 
-        ScannedFile[] files = _scannedFiles.ToArray();
-        _scannedFiles.Clear();
+        Comparison<ScannedFile> compare = FileType switch
+        {
+            FileType.SevenZip => CompareName7Zip,
+            FileType.Zip => CompareNameTrrntZip,
+            _ => throw new Exception("Unknown Archive Type in SortArchive")
+        };
 
-        SortOn<ScannedFile> cf;
-        switch (FileType)
+        // Torrent-ordered archives are already sorted. Equal names still need
+        // the reverse input order produced by inserting before the first match.
+        for (int i = 1; i < Count; i++)
         {
-            case FileType.SevenZip:
-                cf = CompareName7Zip;
-                break;
-            case FileType.Zip:
-                cf = CompareNameTrrntZip;
-                break;
-            default:
-                throw new System.Exception("Unknown Archive Type in SortArchive");
-        }
-        foreach (ScannedFile file in files)
-        {
-            int found = BinarySearch.ListSearch(_scannedFiles, file, cf, out int index);
-            _scannedFiles.Insert(index, file);
+            if (compare(this[i - 1], this[i]) < 0)
+                continue;
+
+            var entries = new (ScannedFile File, int Position)[Count];
+            for (int j = 0; j < entries.Length; j++)
+                entries[j] = (this[j], j);
+
+            Array.Sort(entries, (a, b) =>
+            {
+                int result = compare(a.File, b.File);
+                return result != 0 ? result : b.Position.CompareTo(a.Position);
+            });
+            for (int j = 0; j < entries.Length; j++)
+                _scannedFiles[j] = entries[j].File;
+            break;
         }
     }
+
     private static int CompareNameDir(ScannedFile var1, ScannedFile var2)
     {
         return Sorters.DirectoryNameCompareCase(var1.Name, var2.Name);
