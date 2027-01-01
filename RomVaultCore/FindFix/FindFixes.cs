@@ -254,17 +254,80 @@ namespace RomVaultCore.FindFix
 
 
 
+        // CRC groups are sorted. Store the start of each two-byte prefix and
+        // only the remaining two bytes per group, in the same byte order.
+        private static ushort[] GetCrcSuffixes(FileGroup[] groups, List<RvFile> missing, out int[] starts)
+        {
+            starts = null;
+            int minimum = Math.Max(16384, groups.Length / 8);
+            if (groups.Length < 4096 || missing.Count < minimum)
+                return null;
+
+            // Skip the extra index when most lookups use SHA1 or MD5 alone.
+            foreach (RvFile file in missing)
+            {
+                if (_thWrk.CancellationPending)
+                    return null;
+                if (file.CRC != null && file.CRC.Length == 4 && --minimum == 0)
+                    break;
+            }
+            if (minimum > 0)
+                return null;
+
+            var suffixes = new ushort[groups.Length];
+            starts = new int[65537];
+            int prefix = 0;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                byte[] crc = groups[i].CRC;
+                if (crc == null || crc.Length != 4 || _thWrk.CancellationPending)
+                    return null;
+                int current = (crc[0] << 8) | crc[1];
+                while (prefix <= current)
+                    starts[prefix++] = i;
+                suffixes[i] = (ushort)((crc[2] << 8) | crc[3]);
+            }
+            while (prefix < starts.Length)
+                starts[prefix++] = groups.Length;
+            return suffixes;
+        }
+
+        private static bool MergeCrcMatch(RvFile file, FileGroup[] groups, ushort[] suffixes, int[] starts)
+        {
+            byte[] crc = file.CRC;
+            int prefix = (crc[0] << 8) | crc[1];
+            int suffix = (crc[2] << 8) | crc[3];
+            int end = starts[prefix + 1];
+            int low = starts[prefix], high = end;
+            while (low < high)
+            {
+                int mid = low + (high - low) / 2;
+                if (suffixes[mid] < suffix)
+                    low = mid + 1;
+                else
+                    high = mid;
+            }
+
+            // Prior matches may fill in hashes, so compare and merge in input order.
+            for (int i = low; i < end && suffixes[i] == suffix; i++)
+            {
+                if (!groups[i].FindExactMatch(file))
+                    continue;
+                groups[i].MergeFileIntoGroup(file);
+                return true;
+            }
+            return false;
+        }
+
         public static void MergeInMissingFiles(FileGroup[] mergedCRCFamily, FileGroup[] mergedSHA1Family, FileGroup[] mergedMD5Family,
                                                 FileGroup[] mergedAltCRCFamily, FileGroup[] mergedAltSHA1Family, FileGroup[] mergedAltMD5Family, List<RvFile> missingFiles)
         {
+            ushort[] suffixes = GetCrcSuffixes(mergedCRCFamily, missingFiles, out int[] starts);
             foreach (RvFile f in missingFiles)
             {
                 if (_thWrk.CancellationPending)
                     return;
 
-                //first try and match on CRC
-                //if (f.CRC != null)
-                //{
                 if (f.AltSize != null || f.AltCRC != null || f.AltSHA1 != null || f.AltMD5 != null)
                 {
                     throw new InvalidOperationException("Missing files cannot have alt values");
@@ -297,7 +360,9 @@ namespace RomVaultCore.FindFix
 
                 if (f.CRC != null)
                 {
-                    bool found = FindMissing(f, CompareCRC, mergedCRCFamily);
+                    bool found = suffixes != null && f.CRC.Length == 4
+                        ? MergeCrcMatch(f, mergedCRCFamily, suffixes, starts)
+                        : FindMissing(f, CompareCRC, mergedCRCFamily);
                     if (found)
                         continue;
                 }
