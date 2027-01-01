@@ -1,7 +1,6 @@
 using static RVZstdSharp.UnsafeHelper;
 using System;
 using System.Buffers.Binary;
-using RV.Numerics;
 
 namespace RVZstdSharp.Unsafe
 {
