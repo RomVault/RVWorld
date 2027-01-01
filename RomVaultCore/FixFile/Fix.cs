@@ -140,13 +140,14 @@ namespace RomVaultCore.FixFile
                 thisSelected = dir.Tree.Checked == RvTreeRow.TreeSelect.Selected;
             }
 
-            List<RvFile> lstToProcess = new List<RvFile>();
-            for (int j = 0; j < dir.ChildCount; j++)
+            // Repairs can move or remove children while we walk the directory.
+            RvFile[] children = new RvFile[dir.ChildCount];
+            for (int j = 0; j < children.Length; j++)
             {
-                lstToProcess.Add(dir.Child(j));
+                children[j] = dir.Child(j);
             }
 
-            foreach (RvFile child in lstToProcess)
+            foreach (RvFile child in children)
             {
                 ReturnCode returnCode = FixBase(child, thisSelected, fileProcessQueue, ref totalFixed, ref reportedFixed, cacheSaveTimer);
                 if (returnCode != ReturnCode.Good)
