@@ -333,109 +333,46 @@ namespace RomVaultCore.FindFix
 
         private static bool FindMissing(RvFile f, Compare comp, FileGroup[] mergedFamily)
         {
-            bool found = FindMatch(mergedFamily, f, comp, FileGroup.FindExactMatch, out List<int> index);
-
-            if (index.Count > 1)
-            {
-                // if there is more than one exact match this means there is kind of a big mess going on, and things should
-                // probably be level 2 scanned, will just use the first found set, but should probably report in the error log
-                // that things are not looking good.
-            }
-
-            if (!found)
+            FileGroup group = FindFirstMatch(mergedFamily, f, comp, FileGroup.FindExactMatch);
+            if (group == null)
                 return false;
 
-            mergedFamily[index[0]].MergeFileIntoGroup(f);
+            group.MergeFileIntoGroup(f);
             return true;
-
         }
 
         private static bool FindMissingOnAlt(RvFile f, Compare comp, FileGroup[] mergedFamily)
         {
-            bool found = FindMatch(mergedFamily, f, comp, FileGroup.FindAltExactMatch, out List<int> index);
-            if (!found)
+            FileGroup group = FindFirstMatch(mergedFamily, f, comp, FileGroup.FindAltExactMatch);
+            if (group == null)
                 return false;
 
-            mergedFamily[index[0]].MergeAltFileIntoGroup(f);
+            group.MergeAltFileIntoGroup(f);
             return true;
-
         }
 
-
         internal delegate bool ExactMatch(FileGroup fTest, RvFile file);
-        internal static bool FindMatch(FileGroup[] fileGroups, RvFile file, Compare comp, ExactMatch match, out List<int> listIndex)
+        private static FileGroup FindFirstMatch(FileGroup[] fileGroups, RvFile file, Compare comp, ExactMatch match)
         {
-            int intBottom = 0;
-            int intTop = fileGroups.Length;
-            int intMid = 0;
-            int intRes = -1;
-
-            //Binary chop to find the closest match
-            while ((intBottom < intTop) && (intRes != 0))
+            // Find the start of the equal hash range, preserving the first exact match on collisions.
+            int low = 0;
+            int high = fileGroups.Length;
+            while (low < high)
             {
-                intMid = (intBottom + intTop) / 2;
-
-                FileGroup ff = fileGroups[intMid];
-                intRes = comp(file, ff);
-                if (intRes < 0)
-                {
-                    intTop = intMid;
-                }
-                else if (intRes > 0)
-                {
-                    intBottom = intMid + 1;
-                }
-            }
-            int index = intMid;
-
-            listIndex = new List<int>();
-
-            // if match was found check up the list for the first match
-            if (intRes == 0)
-            {
-                int intRes1 = 0;
-                while (index > 0 && intRes1 == 0)
-                {
-                    FileGroup ff = fileGroups[index - 1];
-                    intRes1 = comp(file, ff);
-
-                    if (intRes1 != 0) continue;
-                    index--;
-                }
-
-                int indexFirst = index;
-
-                intTop = fileGroups.Length;
-                intRes1 = 0;
-                while (index < intTop && intRes1 == 0)
-                {
-                    FileGroup ff = fileGroups[index];
-                    intRes1 = comp(file, ff);
-                    if (intRes1 != 0) continue;
-                    if (match(ff, file))
-                    {
-                        listIndex.Add(index);
-                    }
-                    index++;
-                }
-
-                if (listIndex.Count == 0)
-                {
-                    listIndex.Add(indexFirst);
-                    intRes = -1;
-                }
-            }
-            // if the search is greater than the closest match move one up the list
-            else
-            {
-                if (intRes > 0)
-                {
-                    index++;
-                }
-                listIndex.Add(index);
+                int mid = low + (high - low) / 2;
+                if (comp(file, fileGroups[mid]) > 0)
+                    low = mid + 1;
+                else
+                    high = mid;
             }
 
-            return intRes == 0;
+            for (int i = low; i < fileGroups.Length && comp(file, fileGroups[i]) == 0; i++)
+            {
+                if (match(fileGroups[i], file))
+                    return fileGroups[i];
+            }
+
+            return null;
         }
 
         internal static bool FindMatch(List<FileGroup> fileGroups, RvFile file, Compare comp, ExactMatch match, out List<int> listIndex)
